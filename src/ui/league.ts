@@ -1,3 +1,4 @@
+import { STORAGE_PREFIX } from '../gameInfo.ts';
 // オフシーズンで次の年へ進めたリーグを端末に保存する：いまの年と名簿、オフの動き、進めた年のシーズンの記録と名簿。
 // 保存が無ければ、球団データ（teams.json）の 2027 年のまま。
 import type { Season } from '../core/history.ts';
@@ -5,7 +6,7 @@ import type { OffseasonMove } from '../core/offseason.ts';
 import type { TeamData } from '../core/teams.ts';
 import { scriptedOffseason2027 } from '../core/scripted2027.ts';
 
-const KEY = 'baseball-simulation.league';
+const KEY = `${STORAGE_PREFIX}.league`;
 
 export interface League {
   /** いまのシーズンの年。 */

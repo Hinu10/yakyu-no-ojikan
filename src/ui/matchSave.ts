@@ -1,8 +1,9 @@
+import { STORAGE_PREFIX } from '../gameInfo.ts';
 // 試合の途中経過を端末に保存する。開き直したり、途中でメニューに戻ったりしても、続きから遊べる。
 // 新しい試合を始めるか、試合が終わったら消す。
 import type { MatchSnapshot } from '../core/match.ts';
 
-const KEY = 'baseball-simulation.match';
+const KEY = `${STORAGE_PREFIX}.match`;
 
 export interface SavedMatch {
   /** 試合の年度（いまのシーズンならペナント・ニーマシリーズの試合）。 */
