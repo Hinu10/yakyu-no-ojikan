@@ -1,4 +1,5 @@
 // 画面の切り替え（メインメニュー → 試合 → 結果）と、毎フレームの更新。
+import { GAME_LOGO } from './gameInfo.ts';
 import './style.css';
 import * as THREE from 'three';
 import raw from './data/teams.json' with { type: 'json' };
@@ -373,7 +374,7 @@ class App {
     ];
     this.menu = new MenuList(mainItems);
     this.menuEl.className = 'screen title-screen';
-    this.menuEl.innerHTML = `<div class="title-card"><div class="logo">Baseball<br><span>Simulation</span></div><div class="sub">3・7・9回の CPU 戦 ／ Sky Park Stadium</div></div>`;
+    this.menuEl.innerHTML = `<div class="title-card"><div class="logo">${GAME_LOGO[0]}<br><span>${GAME_LOGO[1]}</span></div><div class="sub">3・7・9回の CPU 戦 ／ Sky Park Stadium</div></div>`;
     this.progressEl.className = 'pennant-progress';
     this.brandEl.className = 'brand-showcase';
     this.menuEl.querySelector('.title-card')!.append(this.brandEl, this.progressEl, this.menu.el);

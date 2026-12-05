@@ -1,3 +1,4 @@
+import { STORAGE_PREFIX } from '../gameInfo.ts';
 // 設定を端末に保存する（試合の途中経過は ui/matchSave.ts）。
 import type { Difficulty } from '../core/ai.ts';
 import { SEASON_YEAR } from '../core/pennant.ts';
@@ -56,7 +57,7 @@ export interface Settings {
 
 import type { LineupEdit } from '../core/lineupEdit.ts';
 
-const KEY = 'baseball-simulation.settings';
+const KEY = `${STORAGE_PREFIX}.settings`;
 const ROSTER_REVISION = 1;
 export const DEFAULT_SETTINGS: Settings = { team: 'maikai', opponent: 'jogawa', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter', sp: false, spOpponent: 'npb-giants' };
 

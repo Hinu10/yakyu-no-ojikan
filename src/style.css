@@ -165,16 +165,16 @@ button {
   overflow: auto;
 }
 .logo {
-  font-size: 44px;
+  font-size: 26px;
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
   color: #1b3a8c;
   letter-spacing: 1px;
   font-style: italic;
 }
 .logo span {
   color: var(--accent);
-  font-size: 34px;
+  font-size: 46px;
 }
 .sub {
   margin-top: 8px;
@@ -867,7 +867,10 @@ button {
     bottom: 60px;
   }
   .logo {
-    font-size: 34px;
+    font-size: 22px;
+  }
+  .logo span {
+    font-size: 38px;
   }
 }
 .throw-label.edge {
