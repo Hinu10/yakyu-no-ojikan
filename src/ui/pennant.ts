@@ -1,16 +1,13 @@
 // ペナントの画面。順位表と、打撃・投手のタイトル争い、公示、前の年のシーズンを表で見せる。
 import { battingAverage, earnedRunAverage } from '../core/gameState.ts';
-import { calendarDay, formatRate, gamesPlayed, INTERLEAGUE, interleagueStandings, interleagueWins, isInterleague, leagues, leagueTeams, magicNumber, noticesOn, SEASON_GAMES, SEASON_YEAR, seasonOver, standings, titleRaces, winPct, type Pennant, type TitleRace } from '../core/pennant.ts';
+import { calendarDay, emptyPennant, formatRate, gamesPlayed, INTERLEAGUE, interleagueStandings, interleagueWins, isInterleague, leagues, leagueTeams, magicNumber, noticesOn, SEASON_GAMES, SEASON_YEAR, seasonOver, standings, titleRaces, winPct, type Pennant, type TitleRace } from '../core/pennant.ts';
 import { seasonAwards, type SeasonAwards } from '../core/awards.ts';
-import { extraTitleRaces, LAST_RECORDED_YEAR, pastAwards, pastExtras, pastPennant } from '../core/pastSeason.ts';
 import { FARM_LEAGUES, miniStandings, type MiniLeague } from '../core/farm.ts';
-import historyData from '../data/history.json' with { type: 'json' };
 import { tripleCrowns, type Season } from '../core/history.ts';
 import { SERIES_NAME, seriesStatus, type Postseason, type SeriesGame } from '../core/postseason.ts';
 import { OFFSEASON_LABEL, type OffseasonKind, type OffseasonMove } from '../core/offseason.ts';
-import { faRightNews, offseasonMoveNews, offseasonNews, prospectNews, seriesNews, titleNews, type NewsArticle } from '../core/news.ts';
-import { lateNews } from '../core/lateNews.ts';
-import { DRAFT_PROSPECTS, FA_RIGHTS, hasRoster, PAST_ROSTERS, teamsOf } from '../core/seasons.ts';
+import { offseasonMoveNews, seriesNews, titleNews, type NewsArticle } from '../core/news.ts';
+import { teamsOf } from '../core/seasons.ts';
 import { newsHtml } from './news.ts';
 import { NOTICE_LABEL, type Notice } from '../core/registration.ts';
 import { allBatters, allPitchers, ROLE_LABEL, teamStyle, type PitcherRole, type TeamData } from '../core/teams.ts';
@@ -18,7 +15,7 @@ import { formatAverage, formatEra, formatInnings } from './season.ts';
 import { teamLogoSvg } from './branding.ts';
 
 /** 前の年までのシーズン（新しい年が先）。オフシーズンで進めた年は、起動時に addPastSeasons で足す。 */
-export const PAST_SEASONS: Season[] = [...(historyData.seasons as unknown as Season[])].sort((a, b) => b.year - a.year);
+export const PAST_SEASONS: Season[] = [];
 export function addPastSeasons(list: Season[]) {
   for (const s of list) if (!PAST_SEASONS.some((x) => x.year === s.year)) PAST_SEASONS.push(s);
   PAST_SEASONS.sort((a, b) => b.year - a.year);
@@ -302,45 +299,26 @@ function seasonParts(s: Season, teams: TeamData[], you: string) {
 /** 過去の年度を選んだときのペナントの画面のタブ。その年のニュース（シーズン中の FA 権の取得、シーズンのあとのオフ）があれば足す。 */
 export const PAST_PENNANT_TABS = ['順位表', 'タイトル', SERIES_NAME] as const;
 export const NEWS_TAB = 'ニュース';
-/** 過去の年度にあとから足した形式のタブ（名簿のある年だけ）。 */
+/** 遊んだシーズンの、そのほかの形式のタブ。 */
 export const PAST_FORMAT_TABS = ['交流戦', 'オールスター', 'ファーム', 'オープン戦', '表彰'] as const;
-export const pastPennantTabs = (year: number, teams: TeamData[]): string[] => [...PAST_PENNANT_TABS, ...(yearNewsOf(year, teams).articles.length ? [NEWS_TAB] : []), ...(hasRoster(year) ? PAST_FORMAT_TABS : [])];
+export const pastPennantTabs = (year: number, teams: TeamData[]): string[] => [...PAST_PENNANT_TABS, ...(yearNewsOf(year, teams).articles.length ? [NEWS_TAB] : []), ...(PAST_SEASONS.find((s) => s.year === year)?.played ? PAST_FORMAT_TABS : [])];
 
-/** 過去の年度の、形式のタブの中身。遊んだシーズンはそのときの記録、2026年以前は pastSeason.ts で作ったもの。 */
+/** 過去の年度の、形式のタブの中身（遊んだシーズンのそのときの記録）。 */
 function pastFormatHtml(s: Season, label: string, teams: TeamData[], you: string): string {
   const roster = teamsOf(s.year, teams);
-  const estimated = s.year <= LAST_RECORDED_YEAR;
-  const x = !estimated ? null : pastExtras(s, roster);
-  const p: Pennant = x ? x.interleague : { ...pastPennant(s), ...s.played, day: 999 };
-  const allStar = x?.allStar ?? s.played?.allStar;
-  const farm = x?.farm ?? s.played?.farm;
-  const preseason = x?.preseason ?? s.played?.preseason;
-  if (label === '交流戦') return `${interleagueHtml(p, roster, you)}${estimated ? '<p class="note">当時の試合の記録がないので、この年の勝率と得点・失点に合うように作った推定です。シーズンの順位には影響しません。</p>' : ''}`;
-  if (label === 'オールスター') return allStarHtml({ ...p, allStar }, roster);
-  if (label === 'ファーム') return farmHtml({ ...p, farm }, roster, you);
-  if (label === 'オープン戦') return preseason ? miniTablesHtml(preseason, `${s.year}年 オープン戦`, roster, you) : '<p class="empty">オープン戦の記録はありません。</p>';
-  const previous = hasRoster(s.year - 1) ? teamsOf(s.year - 1, teams) : null;
-  return awardsHtml(s.awards ?? pastAwards(s, roster, previous), roster, you);
+  const p: Pennant = { ...emptyPennant(), ...s.played, day: 999 };
+  if (label === '交流戦') return interleagueHtml(p, roster, you);
+  if (label === 'オールスター') return allStarHtml(p, roster);
+  if (label === 'ファーム') return farmHtml(p, roster, you);
+  if (label === 'オープン戦') return p.preseason ? miniTablesHtml(p.preseason, `${s.year}年 オープン戦`, roster, you) : '<p class="empty">オープン戦の記録はありません。</p>';
+  return s.awards ? awardsHtml(s.awards, roster, you) : '<p class="empty">表彰の記録はありません。</p>';
 }
 
-/** 記録に無いタイトル（2026年以前）。セーブ・ホールドは推定。 */
-function pastExtraTitlesHtml(s: Season, teams: TeamData[], you: string): string {
-  if (s.year > LAST_RECORDED_YEAR || !hasRoster(s.year)) return '';
-  const roster = teamsOf(s.year, teams);
-  const sections = leaguesFor(roster, you).map((l) => `<h3 class="league-head">${esc(l.name)}　そのほかのタイトル</h3><div class="pennant-races">${extraTitleRaces(s, roster, l.teams).map((r) => raceHtml(r, you)).join('')}</div>`).join('');
-  return `${sections}<p class="note">最多セーブと最優秀中継ぎは、当時の記録がないので登板数と勝ち数から割り振った推定です。</p>`;
-}
-
-/**
- * その年のニュース：シーズン中の FA 権の取得とドラフトの注目選手、ニーマシリーズとタイトル（記事のある年だけ）、シーズンのあとのオフシーズン。
- * 先頭に固定する記事のあとは新しい順。見出しは中身に合わせる。
- */
+/** その年のニュース：シリーズとタイトル（遊んだシーズン）と、シーズンのあとのオフシーズン。先頭に固定する記事のあとは新しい順。 */
 export function yearNewsOf(year: number, teams: TeamData[]): { heading: string; articles: NewsArticle[] } {
   const past = PAST_SEASONS.find((s) => s.year === year);
   const t = teamsOf(year, teams);
-  const fa = faRightNews(year, FA_RIGHTS[year] ?? [], t, past?.stats);
-  // ニーマシリーズとタイトルの記事は、ほかの記事のある年だけ（記事が数本だけのタブにしない）。
-  const season = [...fa, ...prospectNews(year, DRAFT_PROSPECTS[year] ?? [], t), ...(past && fa.length ? [...seriesNews(past, t), ...titleNews(past, t)] : []), ...lateNews(year, t, past?.stats)];
+  const season = past ? [...seriesNews(past, t), ...titleNews(past, t)] : [];
   const off = offseasonNewsOf(year, teams);
   const parts = [season.length ? `${year}年シーズン` : '', off.length ? `${year}-${year + 1} オフシーズン` : ''].filter(Boolean);
   const articles = [...off, ...season].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.date.localeCompare(a.date));
@@ -349,16 +327,8 @@ export function yearNewsOf(year: number, teams: TeamData[]): { heading: string; 
 
 /** その年のシーズンのあとのオフシーズンのニュース。 */
 export function offseasonNewsOf(year: number, teams: TeamData[]): NewsArticle[] {
-  const season = PAST_SEASONS.find((s) => s.year === year);
   const moves = pastMoves.get(year + 1);
-  // 2026年の確定名簿は、選手成績と発表済みの記事を反映した名簿差分の記事を使う。
-  const scripted = !moves?.length || moves.some((m) => m.kind === 'fa' && m.name === '有馬 創' && m.team === 'kanbu');
-  if (year === 2026 && scripted && season?.stats && hasRoster(2027)) return offseasonNews(2027, teamsOf(2026, teams), teamsOf(2027, teams), season.stats, PAST_ROSTERS[2026]);
-  if (season && moves?.length) return offseasonMoveNews(year + 1, moves, teamsOf(year + 1, teams), teamsOf(year, teams));
-  const notes = PAST_ROSTERS[year];
-  // 翌年の名簿がなければ（2020年のあとの2021年など）、名簿の違いでオフを書けない。
-  if (!season?.stats || !notes || !hasRoster(year + 1)) return [];
-  return offseasonNews(year + 1, teamsOf(year, teams), teamsOf(year + 1, teams), season.stats, notes);
+  return moves?.length ? offseasonMoveNews(year + 1, moves, teamsOf(year + 1, teams), teamsOf(year, teams)) : [];
 }
 
 /** 過去の年度のペナントの画面（タブは PAST_PENNANT_TABS）。その年の記録が無ければ空の案内。 */
@@ -374,7 +344,7 @@ export function pastPennantHtml(year: number, teams: TeamData[], tab: number, yo
   const { series, leagues: list, standings, titles } = seasonParts(s, teams, you);
   // 遊んだシーズンなら、ファイナルと各試合のスコア・選手の成績まで出す。
   if (tab === 2) return s.postseason ? `${series}${postseasonHtml(s.postseason, teams, you)}` : series;
-  return list.map((lg) => `<h3 class="league-head">${esc(lg.name)}</h3>${tab === 0 ? standings(lg) : titles(lg)}`).join('') + (tab === 1 ? pastExtraTitlesHtml(s, teams, you) : '');
+  return list.map((lg) => `<h3 class="league-head">${esc(lg.name)}</h3>${tab === 0 ? standings(lg) : titles(lg)}`).join('');
 }
 
 /** 過去の年度の優勝チーム（両リーグとシリーズ）の見出し。 */
@@ -400,10 +370,7 @@ export function currentNews(p: Pennant, teams: TeamData[]): NewsArticle[] {
     const body = p.allStar.games.map((g) => `【第${g.n}戦】${g.away} ${g.awayRuns}－${g.homeRuns} ${g.home}${g.mvp ? `（MVP ${g.mvp.name}）` : ''}`);
     events.push({ id: 'all-star', date: `${SEASON_YEAR}-07-24`, category: 'game', title: 'オールスターが閉幕', lead: `${SEASON_YEAR}年のオールスターの2試合が終わった。`, body, teams: [] });
   }
-  const fa = [
-    ...yearNewsOf(SEASON_YEAR - 1, teams).articles.filter((a) => FA_NEWS_CATEGORIES.has(a.category) || a.id.startsWith('late-')),
-    ...faRightNews(SEASON_YEAR, FA_RIGHTS[SEASON_YEAR] ?? [], teams, { batting: p.batting, pitching: p.pitching }).filter((a) => a.date <= currentDate)
-  ];
+  const fa = yearNewsOf(SEASON_YEAR - 1, teams).articles.filter((a) => FA_NEWS_CATEGORIES.has(a.category) && a.date <= currentDate);
   const team = (id: string) => teams.find((t) => t.id === id);
   const games: NewsArticle[] = p.day ? p.lastRound.flatMap((g, i) => {
     const away = team(g.away);
@@ -490,10 +457,6 @@ export function offseasonHtml(moves: OffseasonMove[], teams: TeamData[], you: st
       return `<h3>${OFFSEASON_LABEL[kind]}<small>${list.length}人</small></h3><div class="roster-scroll"><table class="roster-table">${rows}</table></div>`;
     })
     .join('');
-  const recorded = PAST_SEASONS.find((s) => s.year === year - 1);
-  const scripted = moves.some((m) => m.kind === 'fa' && m.name === '有馬 創' && m.team === 'kanbu');
-  const articles = year === 2027 && scripted && before.length && recorded?.stats
-    ? offseasonNews(year, before, teams, recorded.stats, PAST_ROSTERS[2026])
-    : offseasonMoveNews(year, moves, teams, before);
+  const articles = offseasonMoveNews(year, moves, teams, before);
   return `<p class="note">${year - 1}年のシーズンのあとのオフシーズン。${year}年の名簿は、この動きのあとで各球団が1軍を選び直したもの。</p>${newsHtml(articles, teams, you, `${year - 1}-${year} オフシーズン ニュース`)}${sections}`;
 }

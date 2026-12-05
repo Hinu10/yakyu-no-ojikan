@@ -21,7 +21,7 @@ export const FARM_LEAGUES = ['イースタン', 'ウエスタン'];
 /** オープン戦の日数（各球団の試合数）。 */
 export const PRESEASON_GAMES = 16;
 /** 2軍の育成の力（球団ごと）。2軍の試合のミート・パワーと投手の力に足す。能力値は変えないので、1軍の昇格や成績には響かない。 */
-export const FARM_STRENGTH: Record<string, number> = { kanbu: 16 };
+export const FARM_STRENGTH: Record<string, number> = {};
 /** 2軍の打線の人数。足りなければ1軍の控えが出る。 */
 const FARM_LINEUP = 9;
 

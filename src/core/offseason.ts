@@ -513,7 +513,7 @@ export function runOffseason(teams: TeamData[], p: Pennant, year: number, random
       if (!options.length) break;
       const chosen = options[Math.floor(random() * Math.min(5, options.length))];
       const destinations = next
-        .filter((t) => t.id !== chosen.from && t.id !== 'kanbu')
+        .filter((t) => t.id !== chosen.from)
         .map((t) => ({ team: t, score: signingsByTeam.get(t.id)! + random() * 3 }))
         .sort((a, b) => a.score - b.score);
       const dest = destinations[0].team;
