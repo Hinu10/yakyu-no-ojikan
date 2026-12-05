@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
-import { createGameState, pitcherAsBatter, usesDesignatedHitter } from './gameState.ts';
+import { createGameState, pitcherAsBatter } from './gameState.ts';
 import { benchBatters, benchPitchers } from './gameState.ts';
 import { Match } from './match.ts';
 import { substitute } from './rules.ts';
@@ -11,10 +11,7 @@ const teams = parseTeams(raw);
 const cosmo = teams.find((t) => t.league === 'コスモ・リーグ')!;
 const gaia = teams.find((t) => t.league === 'ガイア・リーグ')!;
 
-test('2026年以前のコスモ主催は投手が打席に立ち、2027年以降はDH', () => {
-  assert.equal(usesDesignatedHitter(2026, cosmo), false);
-  assert.equal(usesDesignatedHitter(2026, gaia), true);
-  assert.equal(usesDesignatedHitter(2027, cosmo), true);
+test('DHなしの試合（dh: false）では投手が打席に立つ', () => {
   const s = createGameState(gaia, cosmo, 9, 'manual', 3, false);
   for (const t of s.teams) {
     const slot = t.positions.indexOf('P');

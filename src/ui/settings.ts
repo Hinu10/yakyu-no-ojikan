@@ -41,25 +41,14 @@ export interface Settings {
   /** 投球・打席のカメラ。あなたのチームが攻撃のときと守備のときで別々に選ぶ。 */
   cameraOffense: CameraView;
   cameraDefense: CameraView;
-  /** SPモード（ニーマの国の球団 vs NPB 1軍の特別試合）。 */
-  sp: boolean;
-  /** SPモードの相手（NPB の球団 id）。 */
-  spOpponent: string;
-  /** SPモードに入る前の年度（抜けたら戻す）。 */
-  spPrevYear?: number;
-  /** 以前の保存形式。読み込み時に2026年の lineups へ移す。 */
-  lineup?: LineupEdit;
   /** 年度と球団ごとのスタメン変更。過去の年の選手が他の年の打順に混ざらないよう分ける。 */
   lineups?: Record<string, LineupEdit>;
-  /** 2027年の確定移籍を反映した打順保存形式。 */
-  rosterRevision?: number;
 }
 
 import type { LineupEdit } from '../core/lineupEdit.ts';
 
 const KEY = `${STORAGE_PREFIX}.settings`;
-const ROSTER_REVISION = 1;
-export const DEFAULT_SETTINGS: Settings = { team: 'maikai', opponent: 'jogawa', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter', sp: false, spOpponent: 'npb-giants' };
+export const DEFAULT_SETTINGS: Settings = { team: 'maikai', opponent: 'jogawa', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter' };
 
 export const lineupKey = (year: number, team: string) => `${year}:${team}`;
 export const savedLineup = (settings: Settings, year = settings.year, team = settings.team): LineupEdit | undefined =>
@@ -70,30 +59,19 @@ export function withSavedLineup(settings: Settings, edit: LineupEdit | undefined
   const lineups = { ...settings.lineups };
   if (edit) lineups[key] = edit;
   else delete lineups[key];
-  return { ...settings, lineups, lineup: undefined };
-}
-
-/** 移籍前の2027年打順を一度だけ破棄し、現在の名簿の打順を使う。 */
-export function reconcileSettings(settings: Settings): Settings {
-  const lineups = settings.lineup
-    ? { [lineupKey(2026, settings.lineup.team)]: settings.lineup, ...settings.lineups }
-    : { ...settings.lineups };
-  if ((settings.rosterRevision ?? 0) < ROSTER_REVISION) {
-    for (const team of ['kanbu', 'hanazakura', 'onetar', 'merry']) delete lineups[lineupKey(2027, team)];
-  }
-  return { ...settings, lineups, lineup: undefined, rosterRevision: ROSTER_REVISION };
+  return { ...settings, lineups };
 }
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      return reconcileSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as Settings);
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as Settings;
     }
   } catch {
     // 保存先が使えない環境では既定値で動く。
   }
-  return { ...DEFAULT_SETTINGS, rosterRevision: ROSTER_REVISION };
+  return { ...DEFAULT_SETTINGS };
 }
 
 export function saveSettings(s: Settings) {

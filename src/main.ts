@@ -9,7 +9,7 @@ import { batterLines, inningLines, pitchCallLines, pitchLines, resultLines, roar
 import { PITCHES } from './core/pitching.ts';
 import { batterAnnounce, pinchHitterAnnounce, relieverAnnounce, type Announced } from './core/parkAnnounce.ts';
 import { DIFFICULTY_LABEL, STRATEGY_LABEL, type Strategy } from './core/ai.ts';
-import { battingTeam, EXTRA_INNINGS, INNINGS_OPTIONS, score, usesDesignatedHitter, type GameState, type Innings, type MatchMode, type TeamIndex } from './core/gameState.ts';
+import { battingTeam, EXTRA_INNINGS, INNINGS_OPTIONS, score, type GameState, type Innings, type MatchMode, type TeamIndex } from './core/gameState.ts';
 import { conditionedTeam, initialConditions } from './core/condition.ts';
 import { restedTeam, randomStarter } from './core/rest.ts';
 import { clearPostponed, dayGames, makeupOpponent, makeupPairs, makeupPeriod, postpone, rainedOut } from './core/rain.ts';
@@ -18,7 +18,6 @@ import { registeredTeam } from './core/registration.ts';
 import { isFair, parkOf } from './core/field.ts';
 import { pickHeroes } from './core/hero.ts';
 import { addArchivedRosters, hasRoster, isCurrentSeason, seasonYears, teamsOf } from './core/seasons.ts';
-import { hasNpb, isNpbTeam, npbTeams, SP_YEAR } from './core/npb.ts';
 import { CHANCE_TENSION, tension } from './core/tension.ts';
 import { ALL_STAR, SEASON_GAMES, SEASON_YEAR, setSeasonYear, addGame, advanceDay, calendarDay, emptyPennant, emptyRecord, gamesPlayed, leagues, nextOpponent, scheduledPairs, seasonOpened, seasonOver, standings, syncRosters, type GameResult, type Pennant } from './core/pennant.ts';
 import { Match, type BattingControl, type FieldingControl, type Phase, type RunningControl } from './core/match.ts';
@@ -39,14 +38,12 @@ import { SubstitutionPanel } from './ui/substitution.ts';
 import { LineupPanel } from './ui/lineup.ts';
 import { mascotName, teamLogoSvg, teamMascotSvg } from './ui/branding.ts';
 import { applyLineupEdit } from './core/lineupEdit.ts';
-import { applyRecorded, summarizeSeason, type SeriesResult } from './core/history.ts';
+import { summarizeSeason, type SeriesResult } from './core/history.ts';
 import { estimateService, runOffseason } from './core/offseason.ts';
 import { playAllStar } from './core/allStar.ts';
-import { LAST_RECORDED_YEAR, withEstimatedSaves } from './core/pastSeason.ts';
 import { seasonAwards } from './core/awards.ts';
 import { farmDay, playPreseason } from './core/farm.ts';
 import { applyTransfers, midseasonMoves } from './core/transfers.ts';
-import { scriptedOffseason2027 } from './core/scripted2027.ts';
 import { loadLeague, saveLeague } from './ui/league.ts';
 
 // オフシーズンで次の年へ進めていれば、その年と名簿、進めた年の記録で始める。
@@ -65,7 +62,7 @@ applyTransfers(teams, loadPennant().transfers ?? []);
 function pastStats(year: number) {
   const s = PAST_SEASONS.find((x) => x.year === year);
   if (!s?.stats) return { batting: {}, pitching: {} };
-  return year <= LAST_RECORDED_YEAR ? { ...s.stats, pitching: withEstimatedSaves(s, teamsOf(year, teams)) } : s.stats;
+  return s.stats;
 }
 
 /** 調子がまだなければ（開幕前・以前の保存データ）、開幕時の調子を決める。 */
@@ -139,8 +136,7 @@ class App {
   rosterIndex = 0;
   private rosterMoveX = 0;
   speed = 1;
-  // NPB のデータがない環境（GitHub から取ってきたとき）では、SPモードはいつもオフ。
-  settings: Settings = hasNpb ? loadSettings() : { ...loadSettings(), sp: false };
+  settings: Settings = loadSettings();
 
   private readonly renderer: THREE.WebGLRenderer;
   readonly view = new MatchView();
@@ -191,7 +187,7 @@ class App {
   private readonly lineupPanel = new LineupPanel({
     team: () => this.myBase(),
     edit: () => savedLineup(this.settings),
-    setEdit: (e) => this.set({ lineups: withSavedLineup(this.settings, e).lineups, lineup: undefined }),
+    setEdit: (e) => this.set({ lineups: withSavedLineup(this.settings, e).lineups }),
     starter: () => this.myStarter(),
     setStarter: (id) => (this.starterPick = id ? { year: this.settings.year, team: this.settings.team, id } : null)
   });
@@ -212,23 +208,10 @@ class App {
     const ordered = leagues(teams).flatMap((l) => l.teams);
     const teamOptions = ordered.map((t) => ({ value: t.id, label: t.nameJa, group: t.league }));
     const owner = this;
-    const npbOptions = npbTeams.map((t) => ({ value: t.id, label: t.nameJa, group: t.league }));
     const mainItems: MenuItem[] = [
       {
         kind: 'choice',
-        label: 'SPモード',
-        hidden: () => !hasNpb,
-        options: [
-          { value: 'off', label: 'オフ' },
-          { value: 'on', label: 'オン（NPBと対戦）' }
-        ],
-        get: () => (this.settings.sp ? 'on' : 'off'),
-        set: (v) => this.setSp(v === 'on')
-      },
-      {
-        kind: 'choice',
         label: '年度',
-        hidden: () => this.settings.sp,
         options: seasonYears().map((y) => ({ value: String(y), label: isCurrentSeason(y) ? `${y}（ペナント）` : `${y}（練習試合）` })),
         get: () => String(this.settings.year),
         set: (v) => {
@@ -253,7 +236,7 @@ class App {
         label: '相手',
         options: teamOptions,
         get: () => this.opponent().id,
-        hidden: () => this.settings.sp || (this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams)),
+        hidden: () => this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams),
         set: (v) => {
           // ニーマシリーズの相手は決まっている。
           if (this.activeSeries()) return;
@@ -269,14 +252,6 @@ class App {
       },
       {
         kind: 'choice',
-        label: 'NPB の相手',
-        options: npbOptions,
-        get: () => this.opponent().id,
-        hidden: () => !this.settings.sp,
-        set: (v) => this.set({ spOpponent: v })
-      },
-      {
-        kind: 'choice',
         label: '先攻・後攻',
         options: [
           { value: 'away', label: '先攻' },
@@ -284,7 +259,7 @@ class App {
         ],
         // ニーマシリーズは何戦目かで決まる。
         get: () => this.side(this.settings),
-        hidden: () => !this.settings.sp && this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams),
+        hidden: () => this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams),
         set: (v) => {
           if (!this.activeSeries()) this.set({ side: v as Settings['side'] });
         }
@@ -365,7 +340,7 @@ class App {
         hidden: () => !loadMatch()
       },
       { kind: 'button', label: 'プレイボール！', primary: true, action: () => this.start() },
-      { kind: 'button', label: `${SEASON_YEAR}年 開幕`, action: () => this.openSeason(), hidden: () => this.settings.sp || !isCurrentSeason(this.settings.year) || seasonOpened(this.pennant) },
+      { kind: 'button', label: `${SEASON_YEAR}年 開幕`, action: () => this.openSeason(), hidden: () => !isCurrentSeason(this.settings.year) || seasonOpened(this.pennant) },
       { kind: 'button', label: 'スタメン・選手を入れ替える', action: () => this.showLineup(true) },
       { kind: 'button', label: 'ペナント（順位・タイトル）', action: () => this.showPennant(true) },
       { kind: 'button', label: '選手・打順', action: () => this.showRoster(true) },
@@ -481,14 +456,6 @@ class App {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  /** SPモードに入る・抜ける。入るときは年度を SP の年度にし、抜けたら元の年度に戻す。 */
-  private setSp(on: boolean) {
-    if (on === this.settings.sp) return;
-    if (on) this.set({ sp: true, spPrevYear: this.settings.year, year: SP_YEAR });
-    else this.set({ sp: false, year: this.settings.spPrevYear ?? SEASON_YEAR });
-    this.renderProgress();
-  }
-
   private set(p: Partial<Settings>) {
     this.settings = { ...this.settings, ...p };
     saveSettings(this.settings);
@@ -520,7 +487,6 @@ class App {
 
   /** あなたのチームの先攻・後攻。ニーマシリーズは何戦目かで決まる。 */
   private side(st: Settings): Settings['side'] {
-    if (st.sp) return st.side;
     const ps = this.activeSeries(st.year);
     if (!ps) {
       if (this.pennantGame(st.year) && this.pennant.scheduleVersion === 2 && !seasonOver(this.pennant, teams) && !makeupPeriod(this.pennant, teams)) {
@@ -534,13 +500,6 @@ class App {
 
   /** 設定のチームと先攻・後攻から [先攻, 後攻]。ニーマシリーズの最中は次の試合の2球団。 */
   private matchup(st: Settings): [TeamData, TeamData] {
-    // SPモード：その年のニーマの国の球団と、NPB の球団。
-    if (st.sp) {
-      const pool = teamsOf(SP_YEAR, teams);
-      const mine = pool.find((t) => t.id === st.team) ?? pool[0];
-      const other = npbTeams.find((t) => t.id === st.spOpponent) ?? npbTeams[0];
-      return st.side === 'home' ? [other, mine] : [mine, other];
-    }
     const ps = this.activeSeries(st.year);
     if (ps) {
       const next = seriesStatus(ps).next!;
@@ -741,9 +700,7 @@ class App {
     const pool = teamsOf(this.settings.year, teams);
     const mine = pool.find((t) => t.id === this.settings.team) ?? pool[0];
     const other = this.opponent();
-    // SPモードでは、ニーマの国の球団のあとに NPB のほかの球団も並べる。
-    const extra = this.settings.sp ? npbTeams.filter((t) => t.id !== other.id) : [];
-    return [mine, other, ...pool.filter((t) => t.id !== mine.id && t.id !== other.id), ...extra].map((t) =>
+    return [mine, other, ...pool.filter((t) => t.id !== mine.id && t.id !== other.id)].map((t) =>
       current ? this.today(t) : t.id === mine.id ? { ...applyLineupEdit(t, savedLineup(this.settings)).team, startingPitcher: this.myStarter() } : applyLineupEdit(t, savedLineup(this.settings, this.settings.year, t.id)).team);
   }
 
@@ -816,10 +773,6 @@ class App {
     const series = ps && st ? `　${SERIES_NAME} ${short(ps.first)} ${st.wins[0]}勝-${st.wins[1]}勝 ${short(ps.second)}${st.next ? `（次は第${st.next.n}戦）` : `　${short(st.winner!)} 優勝`}` : '';
     const left = (this.pennant.postponed ?? []).length;
     const makeup = isCurrentSeason(this.settings.year) && makeupPeriod(this.pennant, teams) && left ? `　振替試合 残り${left}` : '';
-    if (this.settings.sp) {
-      this.progressEl.textContent = `SPモード：${SP_YEAR}年のニーマの国の球団 vs NPB 1軍の特別試合（ペナントの記録には残りません）`;
-      return;
-    }
     if (isCurrentSeason(this.settings.year) && !seasonOpened(this.pennant)) {
       this.progressEl.textContent = `${SEASON_YEAR} 開幕前の練習試合（ペナントの記録には残りません。「${SEASON_YEAR}年 開幕」を押すとペナントが始まります）`;
       return;
@@ -912,10 +865,9 @@ class App {
       winner: st.winner!,
       games: ps.games.map((g) => ({ n: g.n, away: g.away, home: g.home, awayRuns: g.awayRuns, homeRuns: g.homeRuns }))
     };
-    const season = applyRecorded({ ...summarizeSeason(SEASON_YEAR, this.pennant, teams, series, 10), postseason: ps, awards: seasonAwards(this.pennant, teams, rookiesOf(teams)), played: { interleague: this.pennant.interleague, headToHead: this.pennant.headToHead, allStar: this.pennant.allStar, farm: this.pennant.farm, preseason: this.pennant.preseason } });
+    const season = { ...summarizeSeason(SEASON_YEAR, this.pennant, teams, series), postseason: ps, awards: seasonAwards(this.pennant, teams, rookiesOf(teams)), played: { interleague: this.pennant.interleague, headToHead: this.pennant.headToHead, allStar: this.pennant.allStar, farm: this.pennant.farm, preseason: this.pennant.preseason } };
     const service = league?.service ?? initialService();
-    const scripted = SEASON_YEAR === 2026 ? scriptedOffseason2027() : null;
-    const next = scripted ? { ...scripted, service } : runOffseason(teams, this.pennant, SEASON_YEAR + 1, Math.random, service);
+    const next = runOffseason(teams, this.pennant, SEASON_YEAR + 1, Math.random, service);
     saveLeague({
       year: SEASON_YEAR + 1,
       teams: next.teams,
@@ -1091,7 +1043,7 @@ class App {
     clearMatch();
     const series = this.activeSeries(st.year);
     const extraInnings = series?.rulesVersion === 2 && (seriesStatus(series).next?.n ?? 0) >= 8 ? 1000 : undefined;
-    this.begin(new Match({ away, home, innings: series ? 9 : st.innings, extraInnings, dh: st.sp || usesDesignatedHitter(st.year, home), mode: st.mode, fielding: st.fielding, batting: st.batting, running: st.running, humanTeam, difficulty: st.difficulty, seed: overrides.seed }), st.year);
+    this.begin(new Match({ away, home, innings: series ? 9 : st.innings, extraInnings, mode: st.mode, fielding: st.fielding, batting: st.batting, running: st.running, humanTeam, difficulty: st.difficulty, seed: overrides.seed }), st.year);
   }
 
   /** 途中でやめた試合の続きから。 */
@@ -1168,8 +1120,7 @@ class App {
     const s = m.state;
     // 最後まで終わった試合だけペナントに数える（途中でメニューに戻った試合と、過去の年度の練習試合は数えない）。
     clearMatch();
-    const sp = s.teams.some((t) => isNpbTeam(t.team.id));
-    const exhibition = sp || !this.pennantGame(this.matchYear);
+    const exhibition = !this.pennantGame(this.matchYear);
     const series = !exhibition && this.recordSeries();
     const counted = !exhibition && !series && this.recordPennant();
     const a = score(s, 0);
@@ -1183,7 +1134,7 @@ class App {
     const lines = this.hudLines();
     this.resultEl.innerHTML = `<div class="panel result-card"><div class="result-head">試合終了${reason}</div><div class="result-title">${headline}</div><div class="result-sub">${sub}</div>
       <div class="result-score"><span style="--team:${accentColor(s.teams[0].team.colors)}">${s.teams[0].team.nameJa}</span><b>${a} - ${h}</b><span style="--team:${accentColor(s.teams[1].team.colors)}">${s.teams[1].team.nameJa}</span></div>
-      ${lines}${this.heroHtml()}${sp ? '<div class="pennant-summary">SPモードの特別試合（ニーマの国 vs NPB）です。ペナントの記録には残りません。</div>' : exhibition ? `<div class="pennant-summary">${this.matchYear}年の練習試合です。ペナントの記録には残りません。${isCurrentSeason(this.matchYear) ? `「${SEASON_YEAR}年 開幕」を押すとペナントが始まります。` : ''}</div>` : series ? seriesSummaryHtml(this.pennant.postseason!, teams) : counted ? pennantSummaryHtml(this.pennant, teams, you) : '<div class="pennant-summary">シーズンは終了しています。ペナントの画面から新しいシーズンを始めると、また順位がつきます。</div>'}<div class="result-log">${s.log
+      ${lines}${this.heroHtml()}${exhibition ? `<div class="pennant-summary">${this.matchYear}年の練習試合です。ペナントの記録には残りません。${isCurrentSeason(this.matchYear) ? `「${SEASON_YEAR}年 開幕」を押すとペナントが始まります。` : ''}</div>` : series ? seriesSummaryHtml(this.pennant.postseason!, teams) : counted ? pennantSummaryHtml(this.pennant, teams, you) : '<div class="pennant-summary">シーズンは終了しています。ペナントの画面から新しいシーズンを始めると、また順位がつきます。</div>'}<div class="result-log">${s.log
         .filter((e) => e.runs > 0)
         .map((e) => `<div>${e.inning}回${e.half === 'top' ? '表' : '裏'}　${e.text.replace(/　.*/, '')}（${e.runs}点）</div>`)
         .join('')}</div></div>`;

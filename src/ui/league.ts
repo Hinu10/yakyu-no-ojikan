@@ -1,10 +1,9 @@
 import { STORAGE_PREFIX } from '../gameInfo.ts';
 // オフシーズンで次の年へ進めたリーグを端末に保存する：いまの年と名簿、オフの動き、進めた年のシーズンの記録と名簿。
-// 保存が無ければ、球団データ（teams.json）の 2027 年のまま。
+// 保存が無ければ、球団データ（teams.json）の最初の年のまま。
 import type { Season } from '../core/history.ts';
 import type { OffseasonMove } from '../core/offseason.ts';
 import type { TeamData } from '../core/teams.ts';
-import { scriptedOffseason2027 } from '../core/scripted2027.ts';
 
 const KEY = `${STORAGE_PREFIX}.league`;
 
@@ -25,17 +24,10 @@ export interface League {
   service?: Record<string, number>;
 }
 
-/** 旧版の自動オフで作られた2027年の保存名簿を、確定した移籍・復帰に合わせる。 */
-export function reconcileLeague(league: League): League {
-  if (league.year !== 2027) return league;
-  const fixed = scriptedOffseason2027();
-  return { ...league, teams: fixed.teams, moves: fixed.moves, movesByYear: { ...league.movesByYear, 2027: fixed.moves } };
-}
-
 export function loadLeague(): League | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? reconcileLeague(JSON.parse(raw) as League) : null;
+    return raw ? (JSON.parse(raw) as League) : null;
   } catch {
     return null;
   }

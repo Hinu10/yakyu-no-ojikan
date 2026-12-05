@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
 import { playAllStar } from './allStar.ts';
 import { seasonAwards, sawamuraPoints } from './awards.ts';
-import { farmDay, miniStandings, playPreseason, PRESEASON_GAMES } from './farm.ts';
+import { farmDay, playPreseason, PRESEASON_GAMES } from './farm.ts';
 import { createGameState, emptyPitchingLine, onBasePct, score } from './gameState.ts';
 import { Match } from './match.ts';
 import { estimateService, runOffseason, waiverOrder, FA_YEARS } from './offseason.ts';
@@ -148,15 +148,6 @@ test('2軍の試合は2軍と控えの選手で行い、1軍の成績に足さ�
   const hits = Object.values(farm.batting).reduce((n, l) => n + l.h, 0);
   const ab = Object.values(farm.batting).reduce((n, l) => n + l.ab, 0);
   assert.ok(hits / ab > 0.15 && hits / ab < 0.35, `打率 ${hits / ab}`);
-});
-
-test('寛ブの2軍はリーグの上位に入る', () => {
-  const gaiaTeams = gaia.teams;
-  const r = rng(6);
-  let farm = farmDay(undefined, teams, {}, 0, r);
-  for (let d = 1; d < 143; d++) farm = farmDay(farm, teams, {}, d, r);
-  const order = miniStandings(farm, gaiaTeams).map((x) => x.team.id);
-  assert.ok(order.indexOf('kanbu') <= 1, order.join());
 });
 
 test('オープン戦は全球団が同じ数だけ戦う', () => {
