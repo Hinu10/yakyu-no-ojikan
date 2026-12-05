@@ -8,8 +8,8 @@ import { substitute } from './rules.ts';
 import { gameDayTeam, isForeign, lineupOf, parseTeams } from './teams.ts';
 
 const teams = parseTeams(raw);
-const cosmo = teams.find((t) => t.league === 'コスモ・リーグ')!;
-const gaia = teams.find((t) => t.league === 'ガイア・リーグ')!;
+const cosmo = teams.find((t) => t.league === 'サンライズ・リーグ')!;
+const gaia = teams.find((t) => t.league === 'サンセット・リーグ')!;
 
 test('DHなしの試合（dh: false）では投手が打席に立つ', () => {
   const s = createGameState(gaia, cosmo, 9, 'manual', 3, false);
@@ -54,7 +54,9 @@ test('DHなしの9回戦を最後まで進められる', () => {
 
 test('外国人は1軍に5人登録でき、試合では4人に絞る', () => {
   const foreignIds = cosmo.pitchers.slice(0, 4).map((p) => p.id);
-  const five = { ...cosmo, pitchers: cosmo.pitchers.map((p) => foreignIds.includes(p.id) ? { ...p, foreign: true } : p) };
+  // 野手の外国人1人と、投手4人で5人。
+  const oneBatter = cosmo.batters.find((b) => !cosmo.lineup.includes(b.id))!.id;
+  const five = { ...cosmo, batters: cosmo.batters.map((b) => ({ ...b, foreign: b.id === oneBatter })), pitchers: cosmo.pitchers.map((p) => ({ ...p, foreign: foreignIds.includes(p.id) })) };
   assert.equal([...five.batters, ...five.pitchers].filter(isForeign).length, 5);
   const game = gameDayTeam(five);
   assert.equal([...game.batters, ...game.pitchers].filter(isForeign).length, 4);

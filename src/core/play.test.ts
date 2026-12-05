@@ -8,7 +8,9 @@ import { Rng } from './rng.ts';
 import { applyPlay } from './rules.ts';
 import { parseTeams } from './teams.ts';
 
-const [away, home] = parseTeams(raw);
+const [rawAway, home] = parseTeams(raw);
+// 三塁走者（打順7番）は足の遅い選手にしておく（本塁がぎりぎりの送球先のテストのため）。
+const away = { ...rawAway, batters: rawAway.batters.map((b) => (b.id === rawAway.lineup[6] ? { ...b, speed: 42 } : b)) };
 
 interface Setup {
   speed: number;

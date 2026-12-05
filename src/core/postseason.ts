@@ -1,4 +1,4 @@
-// ポストシーズン。両リーグのCSを勝ち上がった2球団で、ニーマシリーズを1試合ずつ戦う。
+// ポストシーズン。両リーグのCSを勝ち上がった2球団で、クラウンシリーズを1試合ずつ戦う。
 // 旧保存データの第8戦打ち切りだけは互換性のため残す。
 import { addLines, addPitchingLines, emptyLine, emptyPitchingLine, type BattingLine, type GameState, type PitchingLine } from './gameState.ts';
 import { emptyRecord, leagues, seasonOver, standings, winPct, SEASON_YEAR, type GameResult, type Pennant } from './pennant.ts';
@@ -6,7 +6,7 @@ import { Match } from './match.ts';
 import { roleOf, type PitcherRole, type TeamData } from './teams.ts';
 
 /** 日本シリーズにあたる、両リーグのファイナルを勝ち上がった球団どうしのシリーズ。 */
-export const SERIES_NAME = 'ニーマシリーズ';
+export const SERIES_NAME = 'クラウンシリーズ';
 /** 先に4勝したほうが優勝。 */
 export const SERIES_WINS = 4;
 /** 旧保存データの打ち切り回数。新しいシリーズは4勝するまで続く。 */
@@ -44,7 +44,7 @@ export interface Postseason {
   rulesVersion?: 2;
   firstStages?: FirstStageResult[];
   finals: FinalResult[];
-  /** ニーマシリーズの2球団。first が第1・2・6・7戦の本拠地。新ルールでは第8戦も first。 */
+  /** クラウンシリーズの2球団。first が第1・2・6・7戦の本拠地。新ルールでは第8戦も first。 */
   first: string;
   second: string;
   games: SeriesGame[];
@@ -104,15 +104,15 @@ export function addSeriesGame(ps: Postseason, g: GameResult, s?: GameState): Pos
 }
 
 /**
- * ニーマシリーズを始める。新しい完了済みシーズンならCSを行い、年度で最初の本拠地を決める。
+ * クラウンシリーズを始める。新しい完了済みシーズンならCSを行い、年度で最初の本拠地を決める。
  * 試験用など未完了のシーズンは渡されたファイナルかリーグ首位を使う。
  */
 export function startPostseason(p: Pennant, teams: TeamData[], finals: FinalResult[] = []): Postseason {
   const played = !finals.length && seasonOver(p, teams) ? playClimaxSeries(p, teams) : { firstStages: [] as FirstStageResult[], finals };
   const [a, b] = leagues(teams).map((l) => played.finals.find((f) => f.league === l.name)?.winner ?? standings(p, l.teams)[0].team.id);
   const pct = (id: string) => winPct(p.teams[id] ?? emptyRecord());
-  // 2026年はコスモ（セ相当）の本拠地から。以後は年度ごとに交替する。
-  const hostLeague = SEASON_YEAR % 2 === 0 ? 'コスモ・リーグ' : 'ガイア・リーグ';
+  // 偶数年はサンライズ・リーグの本拠地から。以後は年度ごとに交替する。
+  const hostLeague = SEASON_YEAR % 2 === 0 ? 'サンライズ・リーグ' : 'サンセット・リーグ';
   const home = teams.find((t) => t.id === a)?.league === hostLeague ? a : b;
   const [first, second] = seasonOver(p, teams) ? [home, home === a ? b : a] : pct(a) >= pct(b) ? [a, b] : [b, a];
   return { rulesVersion: 2, firstStages: played.firstStages, finals: played.finals, first, second, games: [] };

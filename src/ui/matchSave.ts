@@ -6,7 +6,7 @@ import type { MatchSnapshot } from '../core/match.ts';
 const KEY = `${STORAGE_PREFIX}.match`;
 
 export interface SavedMatch {
-  /** 試合の年度（いまのシーズンならペナント・ニーマシリーズの試合）。 */
+  /** 試合の年度（いまのシーズンならペナント・クラウンシリーズの試合）。 */
   year: number;
   snapshot: MatchSnapshot;
 }

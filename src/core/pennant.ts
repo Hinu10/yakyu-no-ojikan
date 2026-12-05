@@ -86,7 +86,7 @@ export interface Pennant {
   registrations: Registrations;
   /** 公示（古い順）。 */
   notices: Notice[];
-  /** シーズンが終わったあとのファイナルとニーマシリーズ。無ければまだ始まっていない。 */
+  /** シーズンが終わったあとのファイナルとクラウンシリーズ。無ければまだ始まっていない。 */
   postseason?: Postseason;
   /** 直近の節に投げた投手（連投・登板間隔の休みに使う。core/rest.ts）。以前の保存には無い。 */
   pitched?: PitchingUsage;

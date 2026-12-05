@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
 import { DEFAULT_PARK, parkOf } from './field.ts';
-import { allBatters, ballPowerOf, glowColor, hookOf, inkOn, lineupOf, luminance, managerOf, parseTeams, roleOf, rotationStarter, TeamDataError, textColor } from './teams.ts';
+import { ballPowerOf, glowColor, hookOf, inkOn, lineupOf, luminance, managerOf, parseTeams, roleOf, rotationStarter, TeamDataError, textColor } from './teams.ts';
 
 const clone = () => structuredClone(raw) as { teams: any[] };
 
@@ -10,7 +10,7 @@ test('同梱の teams.json は12球団とも検証を通る', () => {
   const teams = parseTeams(raw);
   assert.deepEqual(
     teams.map((t) => t.nameJa),
-    ['マイカイスピーカー', 'ジョガワコーク', 'スマーリンズ', '花桜', '神山国', 'ファクロムエックス', '寛ブタイガー', '万山グース', 'オネタール', 'サックスターズ', 'メリークッスーズ', '金ノダンク']
+    ['森野フォクシーズ', '紅坂ベアーズ', '潮見セイラーズ', '桜庭ラビッツ', '鉄嶺コンドルズ', '青都ボルツ', '広野リンクス', '星ヶ丘オウルズ', '城南オッターズ', '砂丘コメッツ', '夢見台スクワラルズ', '黄金ラクーンズ']
   );
   for (const t of teams) {
     assert.ok(t.batters.length >= 9);
@@ -45,15 +45,12 @@ test('能力が 0〜100 の外なら弾く（限界突破した打者だけ、�
   assert.throws(() => parseTeams(speed), TeamDataError);
 });
 
-test('球威：100 を超えてよいのは限界突破した投手だけ。風嵐は限界突破で 150', () => {
+test('球威：100 を超えてよいのは限界突破した投手だけ', () => {
   const over = clone();
   over.teams[0].pitchers[0].ballPower = 120;
   assert.throws(() => parseTeams(over), TeamDataError);
   over.teams[0].pitchers[0].limitBreak = true;
   assert.doesNotThrow(() => parseTeams(over));
-  const fuuran = parseTeams(raw).flatMap((t) => t.pitchers).find((p) => p.name === '風嵐 柊弥')!;
-  assert.ok(fuuran.limitBreak);
-  assert.equal(ballPowerOf(fuuran), 150);
 });
 
 test('球威を書いていない投手は球速から決まる（速い投手ほど球威がある）', () => {
@@ -98,10 +95,7 @@ test('各球団の登録は29〜31人で、先発・中継ぎ・抑えがそろ�
 });
 
 test('各球団の首脳陣：先頭が監督で、背番号は選手と重ならない', () => {
-  const managers = Object.fromEntries(parseTeams(raw).map((t) => [t.id, managerOf(t).name.split(' ')[0]]));
-  const first = Object.fromEntries(Object.entries(managers).slice(0, 6));
-  // 2026年のシーズンのあと、ジョガワ・ファクロム・スマーリンズは監督が代わった（2026年の名簿は元のまま）。
-  assert.deepEqual(first, { hanazakura: '上尾', kamiyama: '河卿田', jogawa: '静谷', maikai: '考田', facrom: '森永', smarlins: '潮見' });
+  for (const t of parseTeams(raw)) assert.equal(managerOf(t).role, '監督', t.shortName);
   for (const t of parseTeams(raw)) {
     const players = new Set([...t.batters, ...t.pitchers].map((p) => p.number));
     for (const m of t.staff) assert.ok(!players.has(m.number), `${t.shortName} ${m.name}`);
@@ -119,20 +113,9 @@ test('各球団に2軍と育成の選手がいて、育成の背番号は3桁', 
   assert.throws(() => parseTeams(c), TeamDataError);
 });
 
-test('寛ブタイガーの主力：渕野が古巣の正捕手に戻り、開幕投手は風嵐', () => {
-  const t = parseTeams(raw).find((x) => x.id === 'kanbu')!;
-  const names = lineupOf(t).map((b) => b.name);
-  for (const n of ['中座 玲', '畑見 一樹', '川鷺 尤輔', '大森 煌大']) assert.ok(names.includes(n), n);
-  assert.equal(t.pitchers.find((p) => p.id === t.startingPitcher)!.name, '風嵐 柊弥');
-  const fuchino = allBatters(t).find((b) => b.name === '渕野 剛臣')!;
-  assert.ok(fuchino && fuchino.number === 10 && fuchino.meet === 150 && fuchino.power === 150);
-  assert.equal(t.lineup[3], fuchino.id);
-  assert.equal(t.breakingBallRead, 1.3);
-});
-
 test('12球団すべてに本拠地の球場がある', () => {
   for (const t of parseTeams(raw)) assert.notEqual(parkOf(t.id), DEFAULT_PARK, t.shortName);
-  assert.ok(parkOf('kanbu').fence.center > Math.max(...parseTeams(raw).filter((t) => t.id !== 'kanbu').map((t) => parkOf(t.id).fence.center)), '寛ブドームが一番広い');
+  assert.ok(parkOf('hirono').fence.center > Math.max(...parseTeams(raw).filter((t) => t.id !== 'hirono').map((t) => parkOf(t.id).fence.center)), '広野ドームが一番広い');
 });
 
 test('監督の継投の早さ：teams.json に書けばそれ、なければ監督の名前で決まり、球団ごとにばらける', () => {

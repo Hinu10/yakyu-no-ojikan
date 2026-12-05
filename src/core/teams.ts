@@ -64,6 +64,10 @@ export interface Batter {
   limitBreak?: boolean;
   /** 外国人選手か。省略すれば名前で決まる（isForeign）。 */
   foreign?: boolean;
+  /** 最初のシーズンの開幕時の1軍の年数（FA 権の計算に使う。省略は 0）。 */
+  service?: number;
+  /** 最初のシーズンの新人（表彰の新人王の対象）。 */
+  rookie?: boolean;
 }
 
 export type PitcherRole = 'starter' | 'reliever' | 'closer';
@@ -99,6 +103,10 @@ export interface Pitcher {
   injured?: number;
   /** 外国人選手か。省略すれば名前で決まる（isForeign）。 */
   foreign?: boolean;
+  /** 最初のシーズンの開幕時の1軍の年数（FA 権の計算に使う。省略は 0）。 */
+  service?: number;
+  /** 最初のシーズンの新人（表彰の新人王の対象）。 */
+  rookie?: boolean;
   /** 投球フォーム（腕の振りの角度など）。省略すれば id から決まる（deliveryOf）。 */
   form?: Partial<Delivery>;
 }

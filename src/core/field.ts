@@ -76,80 +76,80 @@ export const DEFAULT_PARK: Park = {
 
 /** 各球団の本拠地（球団 id → 球場）。 */
 export const HOME_PARKS: Readonly<Record<string, Park>> = {
-  hanazakura: {
-    id: 'hanazakura',
-    name: 'Hanazakura Dome',
-    nameJa: '花桜ドーム',
+  sakuraba: {
+    id: 'sakuraba',
+    name: 'Sakuraba Dome',
+    nameJa: '桜庭ドーム',
     fence: { left: 93, right: 93, center: 114, height: 3.4 },
     foul: { side: 15, backstop: 17 },
     dome: true,
     excite: { from: 25, to: 40, depth: 4.5 }
   },
-  kamiyama: {
-    id: 'kamiyama',
-    name: 'Kamiyamakoku Dome',
-    nameJa: '神山国ドーム',
+  tetsumine: {
+    id: 'tetsumine',
+    name: 'Tetsumine Dome',
+    nameJa: '鉄嶺ドーム',
     fence: { left: 92, right: 92, center: 113, height: 3.6 },
     foul: { side: 16, backstop: 18 },
     dome: true
   },
-  jogawa: {
-    id: 'jogawa',
-    name: 'Jogawa Dome',
-    nameJa: 'じょがわドーム',
+  benisaka: {
+    id: 'benisaka',
+    name: 'Benisaka Dome',
+    nameJa: '紅坂ドーム',
     fence: { left: 98, right: 98, center: 121, height: 3.4 },
     foul: { side: 19, backstop: 21 },
     dome: true
   },
-  maikai: {
-    id: 'maikai',
-    name: 'Maikai Stadium',
-    nameJa: 'マイカイスタジアム',
+  morino: {
+    id: 'morino',
+    name: 'Morino Stadium',
+    nameJa: '森野スタジアム',
     fence: { left: 94, right: 94, center: 116, height: 3.0 },
     foul: { side: 17, backstop: 19 },
     dome: false,
     excite: { from: 25, to: 40, depth: 4.5 }
   },
-  facrom: {
-    id: 'facrom',
-    name: 'Facrom Stadium',
-    nameJa: 'ファクロムスタジアム',
+  aoto: {
+    id: 'aoto',
+    name: 'Aoto Stadium',
+    nameJa: '青都スタジアム',
     fence: { left: 88, right: 88, center: 106, height: 3.8 },
     foul: { side: 12, backstop: 15 },
     dome: false
   },
-  smarlins: {
-    id: 'smarlins',
-    name: 'Smarlins Stadium',
-    nameJa: 'スマーリンズスタジアム',
+  shiomi: {
+    id: 'shiomi',
+    name: 'Shiomi Marine Stadium',
+    nameJa: '潮見マリンスタジアム',
     // 海に面した右翼が深く、左翼が浅い（左右非対称）。
     fence: { left: 89, right: 99, center: 115, height: 3.2 },
     foul: { side: 15, backstop: 17 },
     dome: false,
     excite: { from: 25, to: 40, depth: 4.5 }
   },
-  kanbu: {
-    id: 'kanbu',
-    name: 'Kanbu Dome',
-    nameJa: '寛ブドーム',
-    // 12球場で一番広い（そのぶん、寛ブの打者は長打力がある）。
+  hirono: {
+    id: 'hirono',
+    name: 'Hirono Dome',
+    nameJa: '広野ドーム',
+    // 12球場で一番広い（そのぶん、広野の打者は長打力がある）。
     fence: { left: 100, right: 100, center: 123, height: 3.2 },
     foul: { side: 22, backstop: 24 },
     dome: true
   },
-  manyama: {
-    id: 'manyama',
-    name: 'Manyama Dome Stadium',
-    nameJa: '万山ドームスタジアム',
+  hoshigaoka: {
+    id: 'hoshigaoka',
+    name: 'Hoshigaoka Dome',
+    nameJa: '星ヶ丘ドーム',
     // 開閉式の屋根（開くかどうかは試合ごと）。
     fence: { left: 95, right: 95, center: 118, height: 4.0 },
     foul: { side: 16, backstop: 18 },
     dome: true
   },
-  onetar: {
-    id: 'onetar',
-    name: 'Onetar Stadium',
-    nameJa: 'オネタールスタジアム',
+  jonan: {
+    id: 'jonan',
+    name: 'Jonan Stadium',
+    nameJa: '城南スタジアム',
     // 城郭の球場。左翼は浅いが高さ 7.5m の石垣、左中間は石垣が屏風のように折れ（打球が思わぬ方へ跳ねる）、
     // 中堅はまっすぐな面にバックスクリーン、右翼は深く低いフェンスの向こうが水堀。
     fence: {
@@ -172,27 +172,27 @@ export const HOME_PARKS: Readonly<Record<string, Park>> = {
     foul: { side: 16, backstop: 18 },
     dome: false
   },
-  sackstars: {
-    id: 'sackstars',
-    name: 'Sack Stars Stadium',
-    nameJa: 'サックスターズスタジアム',
+  sakyu: {
+    id: 'sakyu',
+    name: 'Sakyu Stadium',
+    nameJa: '砂丘スタジアム',
     fence: { left: 92, right: 92, center: 113, height: 3.0 },
     foul: { side: 15, backstop: 17 },
     dome: false
   },
-  merry: {
-    id: 'merry',
-    name: 'Merry Stadium',
-    nameJa: 'メリースタジアム',
+  yumemidai: {
+    id: 'yumemidai',
+    name: 'Yumemidai Stadium',
+    nameJa: '夢見台スタジアム',
     fence: { left: 91, right: 91, center: 112, height: 3.0 },
     foul: { side: 15, backstop: 17 },
     dome: false,
     excite: { from: 25, to: 40, depth: 4.5 }
   },
-  kanenodunk: {
-    id: 'kanenodunk',
-    name: 'Kanenodunk Dome',
-    nameJa: '金ノダンクドーム',
+  kogane: {
+    id: 'kogane',
+    name: 'Kogane Dome',
+    nameJa: '黄金ドーム',
     fence: { left: 92, right: 92, center: 113, height: 3.4 },
     foul: { side: 16, backstop: 18 },
     dome: true

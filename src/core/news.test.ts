@@ -15,19 +15,19 @@ const news = offseasonMoveNews(2028, off.moves, off.teams, teams);
 
 test('進行したシーズンのオフ：移籍・外国人の入退団・ドラフト・戦力外をすべて記事にする', () => {
   const moves = [
-    { kind: 'fa' as const, team: 'kanbu', from: 'jogawa', name: '移籍 太郎', note: '外野手' },
-    { kind: 'trade' as const, team: 'facrom', from: 'kanbu', name: '移籍 二郎', note: '投手' },
-    { kind: 'release' as const, team: 'kanbu', name: '再起 次郎', note: '投手' },
-    { kind: 'release-signing' as const, team: 'facrom', from: 'kanbu', name: '再起 次郎', note: '投手' },
-    { kind: 'release-signing' as const, team: 'merry', from: 'kanbu', name: '再起 三郎', note: '育成契約・投手' },
-    { kind: 'foreign-in' as const, team: 'merry', name: 'ロペス', note: '野手' },
-    { kind: 'foreign-out' as const, team: 'merry', name: 'ペレス', note: '投手' },
-    { kind: 'draft' as const, team: 'kanbu', name: '新人 三郎', note: '1位・投手' },
-    { kind: 'draft-dev' as const, team: 'kanbu', name: '育成 四郎', note: '育成1位・投手' },
-    { kind: 'active-draft' as const, team: 'merry', from: 'kanbu', name: '候補 六郎', note: '投手' },
-    { kind: 'retire' as const, team: 'kanbu', name: 'ベテラン 五郎', note: '野手' }
+    { kind: 'fa' as const, team: 'hirono', from: 'benisaka', name: '移籍 太郎', note: '外野手' },
+    { kind: 'trade' as const, team: 'aoto', from: 'hirono', name: '移籍 二郎', note: '投手' },
+    { kind: 'release' as const, team: 'hirono', name: '再起 次郎', note: '投手' },
+    { kind: 'release-signing' as const, team: 'aoto', from: 'hirono', name: '再起 次郎', note: '投手' },
+    { kind: 'release-signing' as const, team: 'yumemidai', from: 'hirono', name: '再起 三郎', note: '育成契約・投手' },
+    { kind: 'foreign-in' as const, team: 'yumemidai', name: 'ロペス', note: '野手' },
+    { kind: 'foreign-out' as const, team: 'yumemidai', name: 'ペレス', note: '投手' },
+    { kind: 'draft' as const, team: 'hirono', name: '新人 三郎', note: '1位・投手' },
+    { kind: 'draft-dev' as const, team: 'hirono', name: '育成 四郎', note: '育成1位・投手' },
+    { kind: 'active-draft' as const, team: 'yumemidai', from: 'hirono', name: '候補 六郎', note: '投手' },
+    { kind: 'retire' as const, team: 'hirono', name: 'ベテラン 五郎', note: '野手' }
   ];
-  const before = teams.map((t) => t.id === 'kanbu' ? { ...t, startingPitcher: t.pitchers.find((p) => p.id !== t.startingPitcher)!.id } : t);
+  const before = teams.map((t) => t.id === 'hirono' ? { ...t, startingPitcher: t.pitchers.find((p) => p.id !== t.startingPitcher)!.id } : t);
   const articles = offseasonMoveNews(2027, moves, teams, before);
   for (const category of ['fa', 'trade', 'release-signing', 'release', 'foreign-in', 'foreign-out', 'draft', 'active-draft', 'retire', 'opener']) assert.ok(articles.some((a) => a.category === category), category);
   assert.ok(articles.some((a) => a.title.startsWith('育成ドラフト')));

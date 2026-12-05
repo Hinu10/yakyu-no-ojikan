@@ -4,7 +4,7 @@ import raw from '../data/teams.json' with { type: 'json' };
 import { conditionedTeam } from './condition.ts';
 import { createGameState } from './gameState.ts';
 import { managedTeam, SLUMP } from './manager.ts';
-import { designatedHitter, lineupOf, parseTeams, roleOf, type TeamData } from './teams.ts';
+import { designatedHitter, isStarBatter, lineupOf, parseTeams, roleOf, type TeamData } from './teams.ts';
 
 const [team, other] = parseTeams(raw);
 /** 指定した選手だけ調子を変え、ほかは普通。 */
@@ -37,12 +37,16 @@ test('ひどい不調のスタメンは同じ守備位置の控えと入れ替�
   assert.deepEqual([...s.teams[1].positions].sort(), lineupOf(team).map((b) => b.position).sort());
 });
 
-test('有馬は絶不調でも2軍に落とさず、打順で調整する', () => {
-  const kanbu = parseTeams(raw).find((t) => t.id === 'kanbu')!;
-  const out = managedTeam(withConditions(kanbu, { 'hnz-04': -1 })).team;
-  assert.ok(out.batters.some((b) => b.id === 'hnz-04'));
-  assert.ok(out.lineup.includes('hnz-04'));
-  assert.ok(!out.farm!.batters.some((b) => b.id === 'hnz-04'));
+test('主力打者は絶不調でも2軍に落とさず、打順で調整する', () => {
+  // 12球団でいちばん打力のある打者（絶不調でも主力のまま）。
+  const best = parseTeams(raw).flatMap((t) => t.batters.filter((b) => t.lineup.includes(b.id)).map((b) => ({ t, b }))).reduce((x, y) => (y.b.meet + y.b.power > x.b.meet + x.b.power ? y : x));
+  const hirono = best.t;
+  const star = best.b.id;
+  assert.ok(isStarBatter(best.b));
+  const out = managedTeam(withConditions(hirono, { [star]: -1 })).team;
+  assert.ok(out.batters.some((b) => b.id === star));
+  assert.ok(out.lineup.includes(star));
+  assert.ok(!out.farm!.batters.some((b) => b.id === star));
 });
 
 test('代わりのいないひどい不調の中軸は6番に下げ、不調の先発はローテーションの次の投手に代える', () => {

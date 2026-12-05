@@ -4,7 +4,7 @@ import raw from '../data/teams.json' with { type: 'json' };
 import { createGameState, type GameState } from './gameState.ts';
 import { addGame, calendarDay, emptyPennant, formatInnings, INTERLEAGUE, isInterleague, nextOpponent, pairOthers, scheduledPairs, seasonOver, SEASON_GAMES, standings, syncRosters, titleRaces, type Pennant } from './pennant.ts';
 import { initialRegistration } from './registration.ts';
-import { parseTeams, type TeamData } from './teams.ts';
+import { isStarBatter, parseTeams, type TeamData } from './teams.ts';
 
 const teams = parseTeams(raw);
 
@@ -144,15 +144,15 @@ test('古い保存で、抹消されてから公示で戻った1軍の選手も�
   assert.ok(active.includes(up.id) && !active.includes(out.id));
 });
 
-test('保存済みの登録で有馬が2軍にいても、健康なら寛ブの1軍へ戻す', () => {
-  const kanbu = teams.find((t) => t.id === 'kanbu')!;
-  const arima = kanbu.batters.find((b) => b.id === 'hnz-04')!;
-  const reg = initialRegistration(kanbu);
+test('保存済みの登録で主力打者が2軍にいても、健康なら1軍へ戻す', () => {
+  const hirono = teams.find((t) => t.batters.some((b) => t.lineup.includes(b.id) && isStarBatter(b)))!;
+  const arima = hirono.batters.find((b) => hirono.lineup.includes(b.id) && isStarBatter(b))!;
+  const reg = initialRegistration(hirono);
   reg.active = reg.active.filter((id) => id !== arima.id);
   reg.removedOn[arima.id] = 3;
-  const p = { ...emptyPennant(), day: 5, registrations: { [kanbu.id]: reg } };
-  const synced = syncRosters(p, [kanbu]);
-  assert.ok(synced.registrations[kanbu.id].active.includes(arima.id));
-  assert.equal(synced.registrations[kanbu.id].active.length, reg.active.length + 1);
-  assert.ok(!(arima.id in synced.registrations[kanbu.id].removedOn));
+  const p = { ...emptyPennant(), day: 5, registrations: { [hirono.id]: reg } };
+  const synced = syncRosters(p, [hirono]);
+  assert.ok(synced.registrations[hirono.id].active.includes(arima.id));
+  assert.equal(synced.registrations[hirono.id].active.length, reg.active.length + 1);
+  assert.ok(!(arima.id in synced.registrations[hirono.id].removedOn));
 });

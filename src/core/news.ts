@@ -30,7 +30,7 @@ export type NewsCategory =
   | 'release'
   | 'opener';
 export const NEWS_LABEL: Record<NewsCategory, string> = {
-  series: 'ニーマシリーズ',
+  series: 'クラウンシリーズ',
   game: '試合結果',
   title: 'タイトル',
   prospect: 'ドラフト候補',
@@ -233,7 +233,7 @@ export function titleNews(s: Season, teams: TeamData[]): NewsArticle[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** ニーマシリーズの結果の記事（優勝した球団の日本一）。 */
+/** クラウンシリーズの結果の記事（優勝した球団の日本一）。 */
 export function seriesNews(s: Season, teams: TeamData[]): NewsArticle[] {
   const r = s.series;
   const team = (id: string) => teams.find((t) => t.id === id);

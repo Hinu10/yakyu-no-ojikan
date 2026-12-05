@@ -112,15 +112,15 @@ test('CPU 打者は変化球にも対応するが、ストレートよりは打�
   }
 });
 
-test('寛ブの CPU 打者は、同じ能力の打者より変化球を見極める', () => {
-  const kanbu = parseTeams(raw).find((team) => team.id === 'kanbu')!;
+test('変化球の見極め（breakingBallRead）が強い球団の CPU 打者は、同じ能力の打者より変化球を見極める', () => {
+  const hirono = { ...parseTeams(raw)[6], breakingBallRead: 1.3 };
   const pitcher = away.pitchers[0];
   const contactRate = (type: 'fastball' | 'curve' | 'fork', read: number) => {
     const rng = new Rng(21);
     let swings = 0;
     let contacts = 0;
     for (let i = 0; i < 3000; i++) {
-      const batter = kanbu.batters[i % 9];
+      const batter = hirono.batters[i % 9];
       const pitch = createPitch(pitcher, { type, target: { x: 0, y: 0.78 } }, 0, rng);
       const swing = planSwing(batter, pitch, {
         balls: 0, strikes: 2, outs: 0, runnerOnFirst: false, runnerOnSecond: false,
@@ -132,9 +132,9 @@ test('寛ブの CPU 打者は、同じ能力の打者より変化球を見極め
     }
     return contacts / swings;
   };
-  assert.equal(contactRate('fastball', kanbu.breakingBallRead!), contactRate('fastball', 1));
+  assert.equal(contactRate('fastball', hirono.breakingBallRead!), contactRate('fastball', 1));
   for (const type of ['curve', 'fork'] as const) {
-    assert.ok(contactRate(type, kanbu.breakingBallRead!) > contactRate(type, 1) + 0.015, type);
+    assert.ok(contactRate(type, hirono.breakingBallRead!) > contactRate(type, 1) + 0.015, type);
   }
 });
 

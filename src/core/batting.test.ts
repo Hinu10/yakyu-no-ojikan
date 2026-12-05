@@ -8,10 +8,10 @@ import { createPitch, type Pitch } from './pitching.ts';
 import { Rng } from './rng.ts';
 import { parseTeams, type Batter } from './teams.ts';
 
-const [maikai] = parseTeams(raw);
-const slugger: Batter = { ...maikai.batters[3], bats: 'R', meet: 70, power: 85 };
+const [morino] = parseTeams(raw);
+const slugger: Batter = { ...morino.batters[3], bats: 'R', meet: 70, power: 85 };
 const pitch = (x = 0, y = 0.8): Pitch => ({
-  ...createPitch(maikai.pitchers[0], { type: 'fastball', target: { x, y } }, 0, new Rng(1)),
+  ...createPitch(morino.pitchers[0], { type: 'fastball', target: { x, y } }, 0, new Rng(1)),
   plate: { x, y }
 });
 const swingAt = (p: Pitch, dt = 0, cursor = p.plate, mode: SwingCommand['mode'] = 'meet'): SwingCommand => ({
@@ -51,8 +51,8 @@ test('球威のある球は、同じように捉えても打球が遅い（限�
 });
 
 test('疲れると球威が落ちる', () => {
-  const fresh = createPitch(maikai.pitchers[0], { type: 'fastball', target: { x: 0, y: 0.8 } }, 0, new Rng(1));
-  const tired = createPitch(maikai.pitchers[0], { type: 'fastball', target: { x: 0, y: 0.8 } }, 1, new Rng(1));
+  const fresh = createPitch(morino.pitchers[0], { type: 'fastball', target: { x: 0, y: 0.8 } }, 0, new Rng(1));
+  const tired = createPitch(morino.pitchers[0], { type: 'fastball', target: { x: 0, y: 0.8 } }, 1, new Rng(1));
   assert.ok(tired.ballPower! < fresh.ballPower!);
 });
 

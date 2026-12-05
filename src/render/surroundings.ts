@@ -189,7 +189,7 @@ export function highland(s: Site): Animate {
   return (dt) => blades.forEach((b, i) => (b.rotation.z += dt * (0.8 + i * 0.07)));
 }
 
-// ---- マイカイ：山あいの森 -----------------------------------------------------------------
+// ---- 森野：山あいの森 -----------------------------------------------------------------
 
 export function mountainForest(s: Site) {
   const rng = new Rng(seedOf(s.park.id));
@@ -220,7 +220,7 @@ export function mountainForest(s: Site) {
   s.group.add(props.mesh());
 }
 
-// ---- ファクロム：都会のど真ん中 ------------------------------------------------------------
+// ---- 青都：都会のど真ん中 ------------------------------------------------------------
 
 /** ビルの壁の窓（白っぽい枠に、少し暗いガラス）。頂点色で色をつける。 */
 function windowTexture() {
@@ -312,7 +312,7 @@ export function city(s: Site): Animate {
 
   // 手前のビルの壁に、球場のほうを向いた看板。
   const ads = [
-    ['FACROM', '#0a1a4a', '#ffffff'],
+    ['AOTO VOLTS', '#0a1a4a', '#ffffff'],
     ['ラーメン', '#d8322a', '#fff3c4'],
     ['COFFEE', '#2e1f17', '#f2c38b'],
     ['ビール', '#f2b705', '#2b2b2b'],
@@ -390,7 +390,7 @@ export function city(s: Site): Animate {
   };
 }
 
-// ---- スマーリンズ：海沿い（砂浜・灯台・ヨットは stadium.ts の seaside） ------------------------------
+// ---- 潮見：海沿い（砂浜・灯台・ヨットは stadium.ts の seaside） ------------------------------
 
 export function islands(s: Site): Animate {
   const sky = s.look.sky;
@@ -445,7 +445,7 @@ export function islands(s: Site): Animate {
   };
 }
 
-// ---- メリー：テーマパーク（観覧車は stadium.ts の ferrisWheel） ------------------------------------
+// ---- 夢見台：テーマパーク（観覧車は stadium.ts の ferrisWheel） ------------------------------------
 
 /** しま模様のテクスチャ（テント・屋根）。 */
 function stripes(a: string, b: string, n = 12) {
@@ -597,7 +597,7 @@ export function themePark(s: Site): Animate {
   };
 }
 
-// ---- オネタール：城下町 -------------------------------------------------------------------
+// ---- 城南：城下町 -------------------------------------------------------------------
 
 /** 切妻屋根の家（三角柱の屋根）。 */
 function house(p: Props, x: number, z: number, yaw: number, w: number, d: number, h: number, wall: string, roof: string) {
@@ -658,7 +658,7 @@ export function castleTown(s: Site) {
   s.group.add(props.mesh());
 }
 
-// ---- サックスターズ：荒野 -----------------------------------------------------------------
+// ---- 砂丘：荒野 -----------------------------------------------------------------
 
 export function desert(s: Site): Animate {
   const rng = new Rng(seedOf(s.park.id));

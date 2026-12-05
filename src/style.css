@@ -1220,7 +1220,7 @@ button {
   border-top: 1px solid rgba(0, 0, 0, 0.12);
 }
 
-/* ニーマシリーズのタブ：各試合のスコアと、投手の役割。 */
+/* クラウンシリーズのタブ：各試合のスコアと、投手の役割。 */
 .series-game h4 {
   margin: 10px 0 4px;
   font-size: 14px;

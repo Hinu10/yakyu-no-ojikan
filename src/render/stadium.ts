@@ -66,8 +66,8 @@ const AISLE_W = 1.1;
 const WALKWAY_AT = 0.45;
 const DECK_STEP = 1.5;
 const CONCRETE = '#a9a9a4';
-/** オネタールの低い中堅席（度）。この外の左は高い席、右は水堀の向こうの席。 */
-const ONETAR_CENTER = [-13, 16] as const;
+/** 城南の低い中堅席（度）。この外の左は高い席、右は水堀の向こうの席。 */
+const JONAN_CENTER = [-13, 16] as const;
 
 /**
  * グラウンドの外周（core 座標）。打球の判定（core/field.ts の inFoulStands とフェンス）と同じ線で、
@@ -232,8 +232,8 @@ const LOOKS: Record<string, Look> = {
     // 高原の草原：遠くに雪山、まわりに丘と風車と羊。
     decorate: highland
   },
-  // 花桜ドーム：白い膜屋根に桜色の骨組み。席は桜色と白のブロック、屋根には光の輪と天窓、ドームの中を花びらが舞う。
-  hanazakura: {
+  // 桜庭ドーム：白い膜屋根に桜色の骨組み。席は桜色と白のブロック、屋根には光の輪と天窓、ドームの中を花びらが舞う。
+  sakuraba: {
     wall: '#6e3550',
     rim: '#f0c6cf',
     pole: '#f7d9e0',
@@ -254,8 +254,8 @@ const LOOKS: Record<string, Look> = {
     roof: { panel: '#f8f2f3', line: '#e6a3b6', meridians: 32, parallels: 7, height: 48, glow: '#ff9ec0', wall: '#f1e4e8', band: '#c48a9a', ring: '#ffc4d6', petals: '#f4c6d3' },
     decorate: sakura
   },
-  // 神山国ドーム：鋼鉄のトラスを張りめぐらせた屋根。梁と柱がむき出しで、紺と黄色の差し色。
-  kamiyama: {
+  // 鉄嶺ドーム：鋼鉄のトラスを張りめぐらせた屋根。梁と柱がむき出しで、紺と黄色の差し色。
+  tetsumine: {
     wall: '#1f2a44',
     rim: '#f2c300',
     pole: '#f2c300',
@@ -272,8 +272,8 @@ const LOOKS: Record<string, Look> = {
     sky: '#1b2028',
     roof: { panel: '#a4acb5', line: '#39414c', meridians: 40, parallels: 11, diagonal: true, height: 44, glow: '#fff2b0', wall: '#6f7882', band: '#f2c300', beams: 12 }
   },
-  // じょがわドーム：落ち着いた生成りの屋根と木の色の席。広い球場に段も多め。
-  jogawa: {
+  // 紅坂ドーム：落ち着いた生成りの屋根と木の色の席。広い球場に段も多め。
+  benisaka: {
     wall: '#2f2a28',
     rim: '#b08d57',
     pole: '#d9c9a3',
@@ -290,8 +290,8 @@ const LOOKS: Record<string, Look> = {
     sky: '#2a2622',
     roof: { panel: '#ece6da', line: '#d2c8b6', meridians: 18, parallels: 5, height: 52, glow: '#ffe7c2', wall: '#d6cdbd', band: '#8f2f2f' }
   },
-  // マイカイスタジアム：屋外。ツタの外野フェンス、植え込みのあるバックスクリーン、まわりは木立ち。
-  maikai: {
+  // 森野スタジアム：屋外。ツタの外野フェンス、植え込みのあるバックスクリーン、まわりは木立ち。
+  morino: {
     wall: '#2f5d2a',
     rim: '#a4d65e',
     pole: '#f6faf2',
@@ -310,8 +310,8 @@ const LOOKS: Record<string, Look> = {
     parking: false,
     decorate: combine(greenery, mountainForest)
   },
-  // ファクロムスタジアム：狭い敷地に急な段をぎっしり積んだ、客の多い球場。上段は銀色、照明塔つき。
-  facrom: {
+  // 青都スタジアム：狭い敷地に急な段をぎっしり積んだ、客の多い球場。上段は銀色、照明塔つき。
+  aoto: {
     wall: '#0a1a4a',
     rim: '#b8c2d6',
     pole: '#eef1f7',
@@ -330,8 +330,8 @@ const LOOKS: Record<string, Look> = {
     parking: false,
     decorate: combine(lightTowers, city)
   },
-  // スマーリンズスタジアム：海辺の球場。外野席は低く、その先は砂浜と海。帆の形の屋根、灯台、ヨット。
-  smarlins: {
+  // 潮見マリンスタジアム：海辺の球場。外野席は低く、その先は砂浜と海。帆の形の屋根、灯台、ヨット。
+  shiomi: {
     wall: '#2f7fae',
     rim: '#f9fdff',
     pole: '#f9fdff',
@@ -349,8 +349,8 @@ const LOOKS: Record<string, Look> = {
     parking: false,
     decorate: combine(seaside, islands)
   },
-  // 寛ブドーム：とにかく広い。白い大屋根にチームカラーのからし色の骨組みと光の帯、段も多い。
-  kanbu: {
+  // 広野ドーム：とにかく広い。白い大屋根にチームカラーのからし色の骨組みと光の帯、段も多い。
+  hirono: {
     wall: '#1a1a1a',
     rim: '#dca212',
     pole: '#dca212',
@@ -367,8 +367,8 @@ const LOOKS: Record<string, Look> = {
     sky: '#24211c',
     roof: { panel: '#f4f1ea', line: '#f0b33c', meridians: 48, parallels: 9, height: 58, glow: '#ffd27a', wall: '#e2ddd3', band: '#dca212', ring: '#ffe3a6' }
   },
-  // 万山ドームスタジアム：漆黒の屋根に小さな明かりがぽつぽつ。開閉式で、開いている日は夜空が見える。
-  manyama: {
+  // 星ヶ丘ドーム：星空を見せるドーム。漆黒の屋根に星のような明かりがぽつぽつ。開閉式で、開いている日は夜空が見える。
+  hoshigaoka: {
     wall: '#111111',
     rim: '#a8862a',
     pole: '#a8862a',
@@ -384,14 +384,14 @@ const LOOKS: Record<string, Look> = {
     outfieldFill: 0.64,
     sky: '#07080d',
     roof: { panel: '#0d0d10', line: '#1d1d24', meridians: 28, parallels: 6, height: 46, glow: '#a8862a', wall: '#121215', band: '#3a2f12', stars: '#ffe9b0', retractable: true, beams: 8 },
-    // 客席は人がいるのに、ほぼ真っ暗。ところどころの小さな明かりと、最上段の縁の常夜灯だけが灯る。
+    // 星がよく見えるよう客席は暗くして、ところどころの小さな明かりと、最上段の縁の常夜灯だけが灯る。
     crowdLight: 0.018,
     // グラウンドも薄暗く、少し琥珀がかった明かりだけ。
     fieldLight: { intensity: 0.22, color: '#ffd9a0' },
     decorate: darkStands
   },
-  // オネタールスタジアム：城郭の球場。左翼は高い石垣、左中間は屏風折れの石垣、中堅は低い席の向こうに城下町、右翼は水堀の向こうに席。
-  onetar: {
+  // 城南スタジアム：城郭の球場。左翼は高い石垣、左中間は屏風折れの石垣、中堅は低い席の向こうに城下町、右翼は水堀の向こうに席。
+  jonan: {
     wall: '#0e4d5a',
     rim: '#26b5c0',
     pole: '#26b5c0',
@@ -402,8 +402,8 @@ const LOOKS: Record<string, Look> = {
     track: DIRT,
     rows: 41,
     outfieldRows: 28,
-    outfieldRowsAt: (deg) => (deg < ONETAR_CENTER[0] ? 28 : deg < ONETAR_CENTER[1] ? 14 : 22),
-    moat: { from: ONETAR_CENTER[1], rows: 9, water: '#2f6f7c', bank: '#9c9d95' },
+    outfieldRowsAt: (deg) => (deg < JONAN_CENTER[0] ? 28 : deg < JONAN_CENTER[1] ? 14 : 22),
+    moat: { from: JONAN_CENTER[1], rows: 9, water: '#2f6f7c', bank: '#9c9d95' },
     rise: 0.5,
     fill: 0.86,
     outfieldFill: 0.68,
@@ -411,8 +411,8 @@ const LOOKS: Record<string, Look> = {
     // 低い中堅席の両脇に櫓を立て、石垣の上の中央席から天守閣を望める。
     decorate: combine(onetarStoneWall, onetarRamparts, onetarMoat, (s: Shell) => flags(s, ['#26b5c0', '#ffffff']), castleTown)
   },
-  // サックスターズスタジアム：照明塔と、バックスクリーンの大きな星。
-  sackstars: {
+  // 砂丘スタジアム：照明塔と、バックスクリーンの大きな星。
+  sakyu: {
     wall: '#2c2f38',
     rim: '#e0b13a',
     pole: '#f0eee6',
@@ -441,8 +441,8 @@ const LOOKS: Record<string, Look> = {
       });
     })
   },
-  // メリースタジアム：にぎやかな色の席と、外野の向こうの観覧車。
-  merry: {
+  // 夢見台スタジアム：にぎやかな色の席と、外野の向こうの観覧車。
+  yumemidai: {
     wall: '#4a2f1c',
     rim: '#ae7a2c',
     pole: '#f3e3c3',
@@ -460,8 +460,8 @@ const LOOKS: Record<string, Look> = {
     // テーマパーク：観覧車、城、ジェットコースター、メリーゴーラウンド、フリーフォール、熱気球。
     decorate: combine(ferrisWheel, themePark)
   },
-  // 金ノダンクドーム：くすんだ金色の屋根の、こぢんまりしたドーム。
-  kanenodunk: {
+  // 黄金ドーム：くすんだ金色の屋根の、こぢんまりしたドーム。
+  kogane: {
     wall: '#1c1c1c',
     rim: '#d0b35c',
     pole: '#d0b35c',
@@ -1611,7 +1611,7 @@ function outside(s: Shell) {
   };
 }
 
-/** マイカイ：外の木立ち、バックスクリーンの上の植え込み、ところどころの観客席の花壇。 */
+/** 森野：外の木立ち、バックスクリーンの上の植え込み、ところどころの観客席の花壇。 */
 function greenery(s: Shell) {
   const props = new Props();
   // 観客席の後ろを木立ちで囲む。
@@ -1733,12 +1733,12 @@ function onetarStoneWall(s: Shell) {
   s.group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: stoneTexture(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })));
 }
 
-/** オネタールの低い中堅席を囲む石垣と、左右のスタンドの境に立つ櫓。 */
+/** 城南の低い中堅席を囲む石垣と、左右のスタンドの境に立つ櫓。 */
 function onetarRamparts(s: Shell) {
   const stone = new THREE.Color('#a9aaa2');
   const wall = new Quads();
   const props = new Props();
-  const centerSeg = (i: number) => s.rim[i].outfield && rimDeg(s, i) >= ONETAR_CENTER[0] && rimDeg(s, i) < ONETAR_CENTER[1];
+  const centerSeg = (i: number) => s.rim[i].outfield && rimDeg(s, i) >= JONAN_CENTER[0] && rimDeg(s, i) < JONAN_CENTER[1];
   const towers: number[] = [];
   for (let i = 0; i < OUTFIELD_SEGMENTS; i++) {
     if (!centerSeg(i)) continue;
@@ -1775,7 +1775,7 @@ function onetarRamparts(s: Shell) {
 
 /** 右翼の水堀：水面のきらめき（ゆっくり動く光の帯）と、水に浮かぶ蓮の葉、堀を渡る木の橋。 */
 function onetarMoat(s: Shell) {
-  const from = ONETAR_CENTER[1];
+  const from = JONAN_CENTER[1];
   const props = new Props();
   const segs: number[] = [];
   for (let i = 0; i < OUTFIELD_SEGMENTS; i++) if (s.rim[i].outfield && rimDeg(s, i) >= from) segs.push(i);
@@ -1859,7 +1859,7 @@ function flags(s: Shell, colors: string[]) {
   };
 }
 
-/** メリー：外野の向こうの観覧車。ゆっくり回る。 */
+/** 夢見台：外野の向こうの観覧車。ゆっくり回る。 */
 function ferrisWheel(s: Shell) {
   const R = 26;
   const hub = new THREE.Vector3(-70, R + 6, s.park.fence.center + 45);
@@ -1900,7 +1900,7 @@ function ferrisWheel(s: Shell) {
   };
 }
 
-/** 万山：暗い客席に、ペンライトやスマホのような小さな明かり（ゆっくりまたたく）と、最上段の縁の常夜灯。 */
+/** 星ヶ丘：暗い客席に、ペンライトやスマホのような小さな明かり（ゆっくりまたたく）と、最上段の縁の常夜灯。 */
 function darkStands(s: Shell) {
   const glow = canvasTexture(64, 64, (g) => {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -1965,7 +1965,7 @@ function darkStands(s: Shell) {
   };
 }
 
-/** 花桜ドーム：ドームの中をゆっくり舞う花びら。 */
+/** 桜庭ドーム：ドームの中をゆっくり舞う花びら。 */
 function sakura(s: Shell) {
   const N = 500;
   const pos = new Float32Array(N * 3);
@@ -2019,7 +2019,7 @@ function sakura(s: Shell) {
   };
 }
 
-/** スマーリンズ：砂浜と海、帆の屋根、灯台、ヨット、ヤシの木。 */
+/** 潮見：砂浜と海、帆の屋根、灯台、ヨット、ヤシの木。 */
 function seaside(s: Shell) {
   const { center } = s;
   const beach = mesh(new THREE.CircleGeometry(s.radius + 14, 96), mat('#e9d6a6'), center.x, -0.05, center.z);
@@ -2130,7 +2130,7 @@ const LED = { white: '#f4f6f8', yellow: '#ffd23f', dim: '#2a323c', ball: '#3ee07
 const BOARD_W = 2048;
 const BOARD_H = 576;
 const BOARD_SIZE = 50;
-/** オネタールのスコアボードと同じ、グラウンドから盤面下端までの高さ（m）。 */
+/** 城南のスコアボードと同じ、グラウンドから盤面下端までの高さ（m）。 */
 const BOARD_BOTTOM = 14.1;
 
 /**
