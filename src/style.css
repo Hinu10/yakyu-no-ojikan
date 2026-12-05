@@ -1,0 +1,1330 @@
+:root {
+  --sky: #8fd3ff;
+  --ink: #1d2433;
+  --panel: rgba(255, 255, 255, 0.92);
+  --accent: #ff7a1a;
+  --accent-dark: #d95f00;
+  --good: #1fa85a;
+  --warn: #ffcc00;
+  --bad: #e5383b;
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--ink);
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ui .screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+/* ---- 共通 ---- */
+.panel {
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(20, 40, 80, 0.25);
+}
+.note {
+  font-size: 13px;
+  color: #556;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: #1d2433;
+  color: #fff;
+  font: bold 13px/1.5 inherit;
+  text-align: center;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- メニュー ---- */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  min-width: min(440px, 86vw);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+.menu-row.focused {
+  border-color: var(--accent);
+  background: #fff4ea;
+}
+.menu-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.menu-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.menu-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+}
+.menu-group-label {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5a6478;
+  white-space: nowrap;
+}
+.menu-options button {
+  border: 2px solid #c9d3e6;
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.menu-options button.selected {
+  background: #1b3a8c;
+  border-color: #1b3a8c;
+  color: #fff;
+}
+.menu-row.button {
+  padding: 0;
+}
+.menu-row.button button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #e8eef9;
+  font-weight: 700;
+  font-size: 16px;
+}
+.menu-row.button.primary button {
+  background: linear-gradient(#ff9a3d, var(--accent-dark));
+  color: #fff;
+  font-size: 20px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* ---- タイトル ---- */
+.title-screen {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.15), rgba(10, 40, 90, 0.35));
+}
+.title-card {
+  background: var(--panel);
+  border-radius: 22px;
+  padding: 26px 30px 22px;
+  box-shadow: 0 10px 30px rgba(0, 20, 60, 0.35);
+  text-align: center;
+  max-width: 92vw;
+  max-height: 96vh;
+  overflow: auto;
+}
+.logo {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  color: #1b3a8c;
+  letter-spacing: 1px;
+  font-style: italic;
+}
+.logo span {
+  color: var(--accent);
+  font-size: 34px;
+}
+.sub {
+  margin-top: 8px;
+  color: #556;
+  font-weight: 700;
+}
+.brand-showcase {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 12px auto 8px;
+  max-width: 510px;
+  text-align: left;
+}
+.brand-feature,
+.brand-opponent,
+.roster-brand {
+  display: flex;
+  align-items: center;
+  border: 2px solid var(--team);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--team) 10%, white);
+  color: var(--team-text);
+}
+.brand-feature { flex: 1; min-width: 0; padding: 6px 10px; gap: 7px; }
+.brand-feature .team-logo { width: 62px; height: 62px; flex: none; }
+.brand-feature .team-mascot { width: 70px; height: 70px; flex: none; }
+.brand-copy { min-width: 0; flex: 1; }
+.brand-copy strong,
+.roster-brand strong { display: block; font-size: 18px; line-height: 1.2; }
+.brand-copy small,
+.roster-brand small { display: block; margin-top: 4px; font-weight: 700; }
+.brand-opponent { flex: none; padding: 5px 8px; gap: 4px; font-size: 12px; font-weight: 800; }
+.brand-opponent .team-logo { width: 42px; height: 42px; flex: none; }
+@media (max-width: 600px) {
+  .brand-showcase { flex-direction: column; }
+  .brand-opponent { justify-content: center; }
+  .brand-feature .team-logo { width: 52px; height: 52px; }
+  .brand-feature .team-mascot { width: 58px; height: 58px; }
+}
+
+/* ---- HUD ---- */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scorebox {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 8px 10px;
+}
+.scorebox .inning {
+  font-weight: 900;
+  font-size: 18px;
+  color: #1b3a8c;
+}
+.scorebox table {
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 2px;
+}
+.scorebox th,
+.scorebox td,
+.result-lines th,
+.result-lines td {
+  padding: 1px 6px;
+  text-align: center;
+}
+.scorebox tr th:first-child,
+.result-lines tr th:first-child {
+  text-align: left;
+  border-left: 5px solid var(--team, transparent);
+  padding-left: 6px;
+}
+.scorebox td.now {
+  background: #ffe14d;
+  border-radius: 4px;
+}
+.scorebox tr.batting th:first-child::after {
+  content: ' ●';
+  color: var(--accent);
+  font-size: 10px;
+}
+.scorebox td.r,
+.result-lines td:nth-last-child(2) {
+  font-weight: 900;
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.bso div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.bso b {
+  width: 14px;
+}
+.bso i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #cfd6e2;
+  display: inline-block;
+}
+.bso i.g {
+  background: #1fa85a;
+}
+.bso i.y {
+  background: #f5c400;
+}
+.bso i.r {
+  background: #e5383b;
+}
+.diamond {
+  width: 52px;
+  height: 52px;
+}
+.diamond .base {
+  fill: #cfd6e2;
+  stroke: #8a95a8;
+}
+.diamond .base.on {
+  fill: var(--accent);
+  stroke: var(--accent-dark);
+}
+.diamond .home {
+  fill: #fff;
+  stroke: #8a95a8;
+}
+.mode {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 8px 12px;
+  text-align: right;
+  max-width: 46vw;
+}
+.mode-name {
+  font-weight: 900;
+  color: #1b3a8c;
+}
+.mode .ff {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.mode .you {
+  font-size: 13px;
+}
+.mode .strat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.mode .strat span {
+  background: #e8eef9;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.mode .next {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #fff;
+  background: #1b3a8c;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.card {
+  position: absolute;
+  bottom: 44px;
+  width: min(250px, 42vw);
+  padding: 8px 12px;
+}
+.card.batter {
+  left: 12px;
+}
+.card.pitcher {
+  right: 12px;
+}
+.card .role {
+  font-size: 12px;
+  font-weight: 700;
+  border-left: 5px solid var(--team);
+  padding-left: 6px;
+}
+.card .name {
+  font-size: 18px;
+  font-weight: 900;
+}
+.card .stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.card .season {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  margin: 2px 0 1px;
+}
+.card .season b {
+  font-size: 16px;
+  font-weight: 900;
+  margin-left: 3px;
+}
+.card .today {
+  font-size: 11px;
+  color: #5b6475;
+  margin-bottom: 4px;
+}
+.card em {
+  font-style: normal;
+  font-weight: 700;
+}
+.bar {
+  display: block;
+  height: 8px;
+  background: #e1e6ef;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: #f5c400;
+}
+.bar.pow span {
+  background: #e5383b;
+}
+.bar.spd span {
+  background: #1fa85a;
+}
+.bar.sta span {
+  background: #2f80ed;
+}
+.bar.low span {
+  background: #e5383b;
+}
+.select {
+  position: absolute;
+  right: 12px;
+  bottom: 170px;
+  padding: 8px 10px;
+  min-width: 130px;
+}
+.select .title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #556;
+}
+.select .opt {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #889;
+}
+.select .opt.on {
+  background: #1b3a8c;
+  color: #fff;
+}
+.select .opt.on.power {
+  background: #e5383b;
+}
+.select .opt.on.bunt {
+  background: #0aa3c2;
+}
+.pitch-info {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 26px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.pitch-info small {
+  font-size: 14px;
+}
+.banner {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  font-size: clamp(28px, 6vw, 56px);
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 2px #1d2433;
+  text-shadow: 0 4px 0 #1d2433;
+  white-space: nowrap;
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+.banner.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.banner.run,
+.banner.hit {
+  color: #ffe14d;
+}
+.banner.out {
+  color: #ff8a80;
+}
+/* 場内アナウンスのテロップ（打者・投手の紹介）。画面の下（操作ガイドの上）に、球場のビジョン風の帯で出す。 */
+.announce {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  padding: 8px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(20, 28, 48, 0.92), rgba(10, 14, 26, 0.92));
+  border-top: 3px solid var(--accent);
+  color: #fff;
+  font-size: clamp(16px, 2.4vw, 24px);
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+.announce.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.announce b {
+  font-size: 1.25em;
+  margin: 0 6px;
+}
+.announce small {
+  font-size: 0.7em;
+  margin: 0 6px;
+  color: #c8d2e8;
+}
+/* リプレイ中の印（画面の上のまんなか）。 */
+.replay-badge {
+  position: absolute;
+  top: 14px;
+  right: 50%;
+  transform: translateX(50%);
+  display: none;
+  padding: 4px 14px;
+  border-radius: 4px;
+  background: #e5383b;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  animation: replay-blink 1s steps(2) infinite;
+}
+.replay-badge.show {
+  display: block;
+}
+@keyframes replay-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+.guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  font-size: 13px;
+  padding: 0 8px;
+}
+.guide span {
+  background: rgba(29, 36, 51, 0.78);
+  color: #fff;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.throw-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 900;
+  border-radius: 8px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- ポーズ・結果・説明 ---- */
+.pause-screen,
+.result-screen,
+.help-screen {
+  background: rgba(10, 30, 60, 0.45);
+}
+.pause-card,
+.result-card {
+  padding: 20px 24px;
+  max-width: 94vw;
+  max-height: 92vh;
+  overflow: auto;
+}
+.pause-card h2 {
+  margin: 0;
+}
+.result-card {
+  text-align: center;
+  min-width: min(520px, 92vw);
+}
+.result-head {
+  font-weight: 700;
+  color: #556;
+}
+.result-title {
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--accent-dark);
+}
+.result-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 10px 0;
+  font-weight: 700;
+}
+.result-score span {
+  border-bottom: 5px solid var(--team);
+}
+.result-score b {
+  font-size: 40px;
+}
+.result-lines {
+  margin: 0 auto;
+  border-collapse: collapse;
+}
+/* 試合後のヒーローインタビュー。 */
+.hero-interview {
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  max-width: 460px;
+  border-radius: 8px;
+  background: #1d2433;
+  border-left: 6px solid var(--team);
+  color: #fff;
+  text-align: left;
+}
+.hero-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: var(--warn);
+}
+.hero {
+  margin-top: 6px;
+}
+.hero-name {
+  font-size: 18px;
+  font-weight: 900;
+}
+.hero-name small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #c8d2e8;
+}
+.hero-number {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--team);
+  text-align: center;
+  font-size: 14px;
+}
+.hero-line {
+  font-size: 13px;
+  color: #c8d2e8;
+}
+.hero-quote {
+  font-size: 14px;
+  font-weight: 700;
+}
+.hero-end {
+  margin-top: 6px;
+  color: var(--warn);
+}
+.result-log {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #445;
+}
+.help-card {
+  padding: 18px 22px;
+  max-width: min(940px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+}
+.help-card h2 {
+  margin: 0 0 8px;
+}
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 6px 18px;
+}
+.help-grid h3 {
+  margin: 8px 0 4px;
+  color: #1b3a8c;
+}
+.help-grid p {
+  margin: 4px 0;
+}
+.help-card .close {
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #1b3a8c;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---- 選手・打順 ---- */
+.roster-card {
+  background: #fff;
+}
+.roster-table tr.bench-head td {
+  padding-top: 10px;
+  text-align: left;
+  font-weight: 700;
+  color: #1b3a8c;
+}
+.roster-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.roster-tabs button {
+  flex: 1;
+  padding: 8px 4px;
+  white-space: nowrap;
+  border: 2px solid var(--team);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+}
+.roster-sort { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
+.roster-sort button { padding: 4px 12px; border: 1px solid #b8bfcc; border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.roster-sort button.selected { border-color: #0b1f4b; background: #0b1f4b; color: #fff; font-weight: 700; }
+.roster-tabs button .team-logo { width: 23px; height: 23px; vertical-align: middle; margin-right: 3px; }
+.roster-tabs button.selected {
+  background: var(--team);
+  color: var(--team-ink, #fff);
+}
+.roster-tabs small {
+  margin-left: 6px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.roster-brand { gap: 10px; max-width: 420px; padding: 6px 12px; margin: 10px 0; }
+.roster-brand .team-logo { width: 57px; height: 57px; flex: none; }
+.roster-brand .team-mascot { width: 70px; height: 70px; margin-left: auto; flex: none; }
+.roster-team h3 {
+  margin: 10px 0 4px;
+  padding-left: 8px;
+  border-left: 5px solid var(--team);
+  color: #1b3a8c;
+}
+.roster-scroll {
+  overflow-x: auto;
+}
+.staff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 4px 8px;
+  font-size: 14px;
+}
+.staff small {
+  margin: 0 4px;
+  font-size: 11px;
+  color: #667;
+}
+.staff .manager,
+.staff .exec {
+  font-weight: 700;
+}
+/* 最高顧問などは、監督より上の役職として少し目立たせる。 */
+.staff .exec {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.06);
+}
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.roster-table th {
+  font-size: 12px;
+  color: #556;
+  font-weight: 600;
+  padding: 2px 6px;
+  text-align: center;
+}
+.roster-table td {
+  padding: 4px 6px;
+  text-align: center;
+  border-top: 1px solid #e3e8f2;
+}
+.roster-table .name {
+  text-align: left;
+  font-weight: 700;
+}
+.roster-table .name small,
+.roster-table .speed small {
+  margin-left: 4px;
+  font-weight: 400;
+  color: #778;
+  font-size: 11px;
+}
+.roster-table .name em {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--team);
+  color: var(--team-ink, #fff);
+  font-style: normal;
+  font-size: 11px;
+}
+.roster-table .order {
+  font-weight: 900;
+  color: var(--team-text, var(--team));
+}
+.roster-table tr.current td {
+  background: #fff4d6;
+}
+.roster-table .stat b {
+  display: inline-block;
+  width: 1.4em;
+  margin-right: 4px;
+  font-size: 15px;
+}
+.roster-table .stat {
+  font-variant-numeric: tabular-nums;
+}
+.r-S b { color: #d4245f; }
+.r-A b { color: #e5383b; }
+.r-B b { color: #ff7a1a; }
+.r-C b { color: #d9a400; }
+.r-D b { color: #1fa85a; }
+.r-E b { color: #2a8bd6; }
+.r-F b,
+.r-G b { color: #8a93a6; }
+.roster-table .today,
+.roster-table .pitches {
+  text-align: left;
+  font-size: 12px;
+  color: #445;
+  white-space: normal;
+  min-width: 120px;
+}
+
+@media (max-width: 700px) {
+  .card {
+    display: none;
+  }
+  .select {
+    bottom: 60px;
+  }
+  .logo {
+    font-size: 34px;
+  }
+}
+.throw-label.edge {
+  opacity: 0.8;
+  border: 2px dashed #fff;
+}
+
+/* 選手交代 */
+.roster-table tr.removed td {
+  color: #99a;
+}
+.sub-card {
+  width: min(720px, 94vw);
+}
+.sub-head {
+  font-size: 13px;
+  color: #556;
+  margin-bottom: 4px;
+}
+.sub-card h3 {
+  margin: 8px 0;
+  font-size: 15px;
+}
+.sub-message {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fff4d6;
+  font-weight: 700;
+}
+.sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: #f1f3f8;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sub-row.pitcher {
+  margin-top: 6px;
+}
+/* スタメン・打順の画面で、入れ替え方ごとの見出し。 */
+.sub-group {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  color: #556;
+}
+.sub-row.focused {
+  border-color: #ff7a1a;
+  background: #fff;
+}
+.sub-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sub-row .order {
+  width: 1.4em;
+  text-align: right;
+  font-weight: 700;
+}
+.sub-row .pos {
+  width: 1.6em;
+  text-align: center;
+  font-weight: 700;
+}
+.sub-row .name {
+  flex: 1;
+  min-width: 0;
+}
+.sub-row .name em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 12px;
+  color: #b3122e;
+}
+.sub-stats {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sub-stat b {
+  margin-left: 2px;
+}
+@media (max-width: 560px) {
+  .sub-row {
+    flex-wrap: wrap;
+  }
+  .sub-stats {
+    width: 100%;
+    padding-left: 3.4em;
+  }
+}
+
+/* ---- ペナント ---- */
+.pennant-progress {
+  margin-top: 6px;
+  color: #1b3a8c;
+  font-weight: 700;
+  font-size: 14px;
+}
+.pennant-card {
+  width: min(760px, 94vw);
+}
+.pennant-card h2 small {
+  margin-left: 10px;
+  font-size: 14px;
+  color: #556;
+}
+.pennant-tabs button {
+  --team: #1b3a8c;
+}
+.pennant-champion {
+  margin: 4px 0 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff4d6;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: #a86b00;
+}
+.pennant-table td {
+  font-variant-numeric: tabular-nums;
+}
+.pennant-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--team);
+  color: var(--team-ink, #fff);
+  font-weight: 700;
+}
+.pennant-team .team-logo { width: 24px; height: 24px; flex: none; }
+.pennant-card h3 {
+  margin: 12px 0 4px;
+  padding-left: 8px;
+  border-left: 5px solid #1b3a8c;
+  color: #1b3a8c;
+}
+.pennant-card h3 small {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #778;
+}
+.pennant-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.pennant-results b {
+  margin: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pennant-races {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 18px;
+}
+.pennant-race .value {
+  text-align: right;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.pennant-race .order {
+  color: #1b3a8c;
+}
+.pennant-race .empty {
+  color: #99a;
+}
+.pennant-buttons {
+  display: flex;
+  gap: 8px;
+}
+.pennant-buttons .close {
+  flex: 2;
+}
+.pennant-buttons .reset {
+  flex: 1;
+  margin-top: 10px;
+  padding: 10px;
+  border: 2px solid #c8102e;
+  border-radius: 10px;
+  background: #fff;
+  color: #c8102e;
+  font-weight: 700;
+}
+.pennant-buttons .reset.armed {
+  background: #c8102e;
+  color: #fff;
+}
+.pennant-summary {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #334;
+}
+.pennant-summary b {
+  color: #1b3a8c;
+  font-size: 16px;
+}
+.pennant-summary .others span {
+  margin-right: 12px;
+}
+
+/* ---- 調子 ---- */
+.condition {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: #fff;
+}
+.roster-table .condition {
+  margin-left: 0;
+}
+.c-best { background: #e5383b; }
+.c-good { background: #ff7a1a; }
+.c-normal { background: #8a93a6; }
+.c-bad { background: #2a8bd6; }
+.c-worst { background: #3a3f8f; }
+
+.notice-table td.kind.up {
+  color: #1b7a3a;
+  font-weight: 700;
+}
+.notice-table td.kind.down {
+  color: #a33;
+}
+.notice-table td.kind.sign {
+  color: #1b3a8c;
+  font-weight: 700;
+}
+
+.roster-table em.limit-break {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff7a1a, #e5383b);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+}
+.roster-table em.injured {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #c62828;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* 球場を見る：球場が見えるよう、名前のカードは下に小さく置く。 */
+#ui .parks-screen {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 16px 22px;
+  pointer-events: none;
+}
+.parks-screen button,
+.parks-card {
+  pointer-events: auto;
+}
+.parks-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  padding: 12px 14px;
+  border-top: 5px solid var(--team);
+}
+.parks-info {
+  flex: 1;
+  text-align: center;
+}
+.parks-name {
+  font-size: 24px;
+  font-weight: 800;
+}
+.parks-team {
+  font-weight: 700;
+  color: var(--team);
+}
+.parks-size,
+.parks-count {
+  font-size: 13px;
+  color: #556;
+}
+.parks-card .step {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: #1b3a8c;
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.parks-hint {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(10, 30, 60, 0.55);
+  color: #fff;
+  font-size: 13px;
+}
+.parks-hint .close {
+  margin-left: 8px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #1b3a8c;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .parks-name {
+    font-size: 19px;
+  }
+}
+
+/* 前の年のシーズン：シリーズの勝ったほうを太字に。 */
+.history-series .won {
+  font-weight: 800;
+}
+.pennant-card tr.title-top td {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* ニーマシリーズのタブ：各試合のスコアと、投手の役割。 */
+.series-game h4 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.series-game h4 small {
+  margin-left: 8px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.line-score td,
+.line-score th {
+  text-align: center;
+  min-width: 22px;
+}
+.line-score td.r {
+  font-weight: 800;
+}
+.pennant-card td.role {
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.series-game summary {
+  cursor: pointer;
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+/* ニュース（ネットニュースのような一覧） */
+.news-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid #1b3a8c;
+  font-size: 18px;
+  font-weight: 900;
+  color: #1b3a8c;
+}
+.news-head small { font-size: 12px; font-weight: 400; color: #778; }
+.news-item {
+  border-bottom: 1px solid #e3e6ee;
+}
+.news-item summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'cat title' '. meta';
+  gap: 2px 10px;
+  padding: 9px 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.news-item summary::-webkit-details-marker { display: none; }
+.news-item summary:hover .news-title { color: #1b3a8c; text-decoration: underline; }
+.news-item.pinned { background: #fff8e6; }
+.news-item.pinned .news-title { font-size: 17px; }
+.news-item.current summary { box-shadow: inset 4px 0 0 var(--accent); }
+.news-cat {
+  grid-area: cat;
+  align-self: start;
+  min-width: 64px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #5b6478;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.news-cat.cat-fa-right { background: #2e7d32; }
+.news-cat.cat-fa-scout { background: #0277bd; }
+.news-cat.cat-overseas { background: #c62828; }
+.news-cat.cat-fa { background: #1b5fd1; }
+.news-cat.cat-trade { background: #6a3fb5; }
+.news-cat.cat-release-signing { background: #546e7a; }
+.news-cat.cat-active-draft { background: #00897b; }
+.news-cat.cat-foreign-in { background: #e07b00; }
+.news-cat.cat-foreign-out { background: #8d6e63; }
+.news-cat.cat-draft { background: #2e7d32; }
+.news-cat.cat-retire { background: #455a64; }
+.news-cat.cat-release { background: #78909c; }
+.news-cat.cat-opener { background: #ad1457; }
+.news-cat.cat-game { background: #1b5fd1; }
+.news-cat.cat-series { background: #b8860b; }
+.news-cat.cat-title { background: #c9a227; }
+.news-cat.cat-prospect { background: #558b2f; }
+.news-cat.cat-fa-declare { background: #283593; }
+.news-cat.cat-fa-talks { background: #3949ab; }
+.news-cat.cat-fa-stay { background: #00838f; }
+.news-cat.cat-return-scout { background: #d84315; }
+.news-cat.cat-manager { background: #4e342e; }
+.news-cat.cat-coach { background: #6d4c41; }
+.news-title { grid-area: title; font-weight: 700; line-height: 1.45; }
+.news-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #778;
+}
+.news-logos { display: inline-flex; gap: 2px; }
+.news-logos .team-logo { width: 18px; height: 18px; }
+.news-more { margin-left: 2px; }
+.news-body {
+  margin: 0 4px 12px 84px;
+  line-height: 1.7;
+}
+.news-body p { margin: 0 0 6px; }
+.news-lead { font-weight: 700; }
