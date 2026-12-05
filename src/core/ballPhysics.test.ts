@@ -84,10 +84,10 @@ test('予測した着地点と実際の着地点が一致する', () => {
 });
 
 test('球場ごとにフェンスの距離が違い、狭い球場ほど本塁打が出やすい', () => {
-  const smarlins = HOME_PARKS.smarlins;
+  const shiomi = HOME_PARKS.shiomi;
   // 左右非対称：左翼（三塁側）が浅く、右翼が深い。
-  assert.ok(fenceDistance(rad(-45), smarlins) < fenceDistance(rad(45), smarlins));
-  assert.equal(fenceDistance(0, smarlins), smarlins.fence.center);
+  assert.ok(fenceDistance(rad(-45), shiomi) < fenceDistance(rad(45), shiomi));
+  assert.equal(fenceDistance(0, shiomi), shiomi.fence.center);
   assert.equal(parkOf('no-such-team').id, 'skypark');
   // 同じ打球が、狭い球場では本塁打、広い球場ではフェンス手前。
   const fly = (park: string) => {
@@ -97,11 +97,11 @@ test('球場ごとにフェンスの距離が違い、狭い球場ほど本塁�
     }
     return Infinity;
   };
-  assert.ok(fly('facrom') < fly('jogawa'));
+  assert.ok(fly('aoto') < fly('benisaka'));
 });
 
 test('エキサイトシートのある球場は、張り出した席に入った打球もスタンドイン', () => {
-  const park = parkOf('maikai');
+  const park = parkOf('morino');
   const ex = park.excite!;
   const at = (along: number, out: number) => ({ x: (along + out) / Math.SQRT2, z: (along - out) / Math.SQRT2 });
   const mid = (ex.from + ex.to) / 2;
@@ -109,11 +109,11 @@ test('エキサイトシートのある球場は、張り出した席に入っ�
   assert.ok(!inFoulStands(at(mid, park.foul.side - ex.depth - 1), park));
   // 席の外（本塁寄り）は、ふつうどおり壁まで捕れる。
   assert.ok(!inFoulStands(at(ex.from - 3, park.foul.side - 1), park));
-  assert.ok(!inFoulStands(at(mid, park.foul.side - 1), parkOf('kanbu')));
+  assert.ok(!inFoulStands(at(mid, park.foul.side - 1), parkOf('hirono')));
 });
 
 test('オネタールは左翼が高い石垣で、折れた壁に当たると横へも跳ねる', () => {
-  const park = parkOf('onetar');
+  const park = parkOf('jonan');
   assert.ok(fenceHeight(rad(-40), park) > 7 && fenceHeight(rad(35), park) < 3);
   // 左中間の屏風折れ（-13〜-6 度の面）にまっすぐ当てると、本塁へ戻らず横へずれる。
   const a = rad(-9);

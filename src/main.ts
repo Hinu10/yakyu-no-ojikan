@@ -17,12 +17,12 @@ import { managedTeam } from './core/manager.ts';
 import { registeredTeam } from './core/registration.ts';
 import { isFair, parkOf } from './core/field.ts';
 import { pickHeroes } from './core/hero.ts';
-import { addArchivedRosters, hasRoster, isCurrentSeason, seasonYears, teamsOf } from './core/seasons.ts';
+import { addArchivedRosters, isCurrentSeason, seasonYears, teamsOf } from './core/seasons.ts';
 import { CHANCE_TENSION, tension } from './core/tension.ts';
 import { ALL_STAR, SEASON_GAMES, SEASON_YEAR, setSeasonYear, addGame, advanceDay, calendarDay, emptyPennant, emptyRecord, gamesPlayed, leagues, nextOpponent, scheduledPairs, seasonOpened, seasonOver, standings, syncRosters, type GameResult, type Pennant } from './core/pennant.ts';
 import { Match, type BattingControl, type FieldingControl, type Phase, type RunningControl } from './core/match.ts';
 import type { PlaySim } from './core/play.ts';
-import { accentColor, parseTeams, roleOf, rotationStarter, teamStyle, type TeamData } from './core/teams.ts';
+import { accentColor, allBatters, allPitchers, parseTeams, roleOf, rotationStarter, teamStyle, type TeamData } from './core/teams.ts';
 import { InputMap, type InputFrame } from './input/actions.ts';
 import { MatchView } from './render/view.ts';
 import { HELP_HTML } from './ui/help.ts';
@@ -39,7 +39,7 @@ import { LineupPanel } from './ui/lineup.ts';
 import { mascotName, teamLogoSvg, teamMascotSvg } from './ui/branding.ts';
 import { applyLineupEdit } from './core/lineupEdit.ts';
 import { summarizeSeason, type SeriesResult } from './core/history.ts';
-import { estimateService, runOffseason } from './core/offseason.ts';
+import { runOffseason } from './core/offseason.ts';
 import { playAllStar } from './core/allStar.ts';
 import { seasonAwards } from './core/awards.ts';
 import { farmDay, playPreseason } from './core/farm.ts';
@@ -74,11 +74,9 @@ function withOpening(p: Pennant): Pennant {
   const prevRank = last ? Object.fromEntries(last.leagues.flatMap((l) => l.rows.map((r, i) => [r.team, i + 1]))) : undefined;
   return { ...p, preseason: playPreseason(teams), ...(prevRank && { prevRank }) };
 }
-/** 1軍の年数の初期値。 */
+/** 1軍の年数の初期値（球団データの service）。 */
 function initialService(): Record<string, number> {
-  const rosters: Record<number, string[]> = {};
-  for (let year = 2020; year < SEASON_YEAR; year++) if (hasRoster(year)) rosters[year] = teamsOf(year, teams).flatMap((t) => [...t.batters, ...t.pitchers].map((x) => x.id));
-  return estimateService(rosters);
+  return Object.fromEntries(teams.flatMap((t) => [...allBatters(t), ...allPitchers(t)]).map((p) => [p.id, p.service ?? 0]));
 }
 /** シーズンが終わっていて、まだポストシーズンが無ければ、CSから始める。 */
 const withPostseason = (p: Pennant): Pennant => (seasonOver(p, teams) && !p.postseason ? { ...p, postseason: startPostseason(p, teams) } : p);
@@ -225,7 +223,7 @@ class App {
         options: teamOptions,
         get: () => this.settings.team,
         set: (v) => {
-          // ニーマシリーズの最中は、出ている2球団のどちらか。
+          // クラウンシリーズの最中は、出ている2球団のどちらか。
           const ps = this.activeSeries();
           if (ps && v !== ps.first && v !== ps.second) v = this.settings.team === ps.first ? ps.second : ps.first;
           this.set({ team: v });
@@ -238,7 +236,7 @@ class App {
         get: () => this.opponent().id,
         hidden: () => this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams),
         set: (v) => {
-          // ニーマシリーズの相手は決まっている。
+          // クラウンシリーズの相手は決まっている。
           if (this.activeSeries()) return;
           // 自分のチームは選べないので、送った向きにもう1つ進める。
           if (v === this.settings.team) {
@@ -257,7 +255,7 @@ class App {
           { value: 'away', label: '先攻' },
           { value: 'home', label: '後攻' }
         ],
-        // ニーマシリーズは何戦目かで決まる。
+        // クラウンシリーズは何戦目かで決まる。
         get: () => this.side(this.settings),
         hidden: () => this.pennant.scheduleVersion === 2 && this.pennantGame(this.settings.year) && !seasonOver(this.pennant, teams),
         set: (v) => {
@@ -479,13 +477,13 @@ class App {
     this.renderProgress();
   }
 
-  /** いまのシーズンのニーマシリーズの最中なら、そのシリーズ（まだ始まっていない・終わっていれば null）。 */
+  /** いまのシーズンのクラウンシリーズの最中なら、そのシリーズ（まだ始まっていない・終わっていれば null）。 */
   private activeSeries(year = this.settings.year): Postseason | null {
     const ps = this.pennant.postseason;
     return ps && isCurrentSeason(year) && seasonOver(this.pennant, teams) && seriesStatus(ps).next ? ps : null;
   }
 
-  /** あなたのチームの先攻・後攻。ニーマシリーズは何戦目かで決まる。 */
+  /** あなたのチームの先攻・後攻。クラウンシリーズは何戦目かで決まる。 */
   private side(st: Settings): Settings['side'] {
     const ps = this.activeSeries(st.year);
     if (!ps) {
@@ -498,7 +496,7 @@ class App {
     return seriesStatus(ps).next!.home === st.team ? 'home' : 'away';
   }
 
-  /** 設定のチームと先攻・後攻から [先攻, 後攻]。ニーマシリーズの最中は次の試合の2球団。 */
+  /** 設定のチームと先攻・後攻から [先攻, 後攻]。クラウンシリーズの最中は次の試合の2球団。 */
   private matchup(st: Settings): [TeamData, TeamData] {
     const ps = this.activeSeries(st.year);
     if (ps) {
@@ -634,7 +632,7 @@ class App {
     return registeredTeam(t, this.pennant.registrations[t.id], this.pennant.day);
   }
 
-  /** ローテーションで次に投げる先発（その球団のこれまでの試合数で決まる。ニーマシリーズは第1戦を開幕投手からやり直す）。 */
+  /** ローテーションで次に投げる先発（その球団のこれまでの試合数で決まる。クラウンシリーズは第1戦を開幕投手からやり直す）。 */
   private rotation(t: TeamData): string {
     const ps = this.activeSeries();
     return rotationStarter(this.registered(t), ps ? ps.games.length : gamesPlayed(this.pennant.teams[t.id] ?? emptyRecord()));
@@ -811,7 +809,7 @@ class App {
     const year = this.rosterYear();
     if (this.pennantTab >= this.pennantTabs().length) this.pennantTab = 0;
     if (!isCurrentSeason(year)) {
-      // 過去の年度は、その年のシーズンの最終結果（順位・タイトル・ニーマシリーズ）を見せる。
+      // 過去の年度は、その年のシーズンの最終結果（順位・タイトル・クラウンシリーズ）を見せる。
       const tabs = this.pennantTabs().map((label, i) => `<button class="${i === this.pennantTab ? 'selected' : ''}" data-i="${i}">${label}</button>`).join('');
       this.pennantEl.innerHTML = `<div class="panel help-card roster-card pennant-card"><h2>${year} ペナント<small>シーズン終了</small></h2>${pastChampionsHtml(year, teams)}<div class="roster-tabs pennant-tabs">${tabs}</div>${pastPennantHtml(year, teams, this.pennantTab, you)}<p class="note">${year}年シーズンの最終結果です。選手ごとの成績は「選手・打順」で見られます。いまのペナントは年度で ${SEASON_YEAR} を選ぶと出ます。　A/D でタブ切り替え</p><div class="pennant-buttons"><button class="close">とじる（Esc）</button></div></div>`;
       this.bindPennant();
@@ -823,7 +821,7 @@ class App {
     const ps = this.pennant.postseason;
     const champion = over ? `<p class="pennant-champion">${leagues(teams).map((l) => `🏆 ${l.name} ${standings(this.pennant, l.teams)[0].team.nameJa} 優勝！`).join('　')}</p>${ps ? seriesHeadHtml(ps, teams) : ''}` : '';
     const reset = this.resetArmed ? 'もう一度押すとリセット' : '新しいシーズンを始める';
-    // シーズンとニーマシリーズが終わったら、オフシーズンへ進んで翌年の名簿を作れる。
+    // シーズンとクラウンシリーズが終わったら、オフシーズンへ進んで翌年の名簿を作れる。
     const ready = over && !!ps && !!seriesStatus(ps).winner;
     const opening = seasonOpened(this.pennant) ? '' : `<button class="open-season">${SEASON_YEAR}年 開幕</button>`;
     const advance = ready ? `<button class="advance${this.advanceArmed ? ' armed' : ''}">${this.advanceArmed ? `もう一度押すと${SEASON_YEAR + 1}年へ` : `オフシーズンへ（${SEASON_YEAR + 1}年へ進む）`}</button>` : '';
@@ -981,7 +979,7 @@ class App {
     saveSettings(this.settings);
   }
 
-  /** 終わった試合が次のニーマシリーズの試合なら、シリーズに足す。足したら true。 */
+  /** 終わった試合が次のクラウンシリーズの試合なら、シリーズに足す。足したら true。 */
   private recordSeries(): boolean {
     const ps = this.activeSeries(this.matchYear);
     const s = this.match!.state;
@@ -1053,7 +1051,7 @@ class App {
     this.begin(Match.restore(saved.snapshot), saved.year);
   }
 
-  /** 続きからのボタンの文字（「つづきから　寛ブ 3-0 花桜　4回表」）。 */
+  /** 続きからのボタンの文字（「つづきから　広野 3-0 桜庭　4回表」）。 */
   savedMatchLabel(): string {
     const saved = loadMatch();
     if (!saved) return '';
@@ -1074,7 +1072,7 @@ class App {
     const season = current ? this.pennant : pastStats(year);
     this.hud.season = season.batting;
     this.hud.seasonPitching = season.pitching;
-    // ニーマシリーズの試合はシーズンの成績に足さないので、カードもシーズンの成績のまま出す。
+    // クラウンシリーズの試合はシーズンの成績に足さないので、カードもシーズンの成績のまま出す。
     this.hud.countToday = this.pennantGame(year) && !this.activeSeries(year);
     this.view.attach(this.match);
     this.speed = 1;

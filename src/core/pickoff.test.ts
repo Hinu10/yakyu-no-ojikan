@@ -12,7 +12,7 @@ import { parseTeams, roleOf, type Batter } from './teams.ts';
 
 const teams = parseTeams(raw);
 const [away, home] = teams;
-const cosmo = teams.filter((t) => t.league === 'コスモ・リーグ');
+const cosmo = teams.filter((t) => t.league === 'サンライズ・リーグ');
 
 test('CPU の盗塁：そこそこ足の速い走者（走力75）も、肩がふつうの捕手なら走ることがある', () => {
   const rng = new Rng(3);

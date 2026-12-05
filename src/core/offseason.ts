@@ -317,18 +317,6 @@ export function waiverOrder(p: Pennant, teams: TeamData[]): string[] {
   return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean);
 }
 
-/**
- * 1軍の年数の初期値。名簿の記録が飛び飛びなので、最初に1軍で見た年から最後の年までを続けて数える。
- * いちばん古い記録の年にもう1軍にいた選手は、それ以前の年数が分からないので、id から決まる0〜6年を足す。
- */
-export function estimateService(rosters: Record<number, string[]>): Record<string, number> {
-  const years = Object.keys(rosters).map(Number).sort((a, b) => a - b);
-  const span = new Map<string, [number, number]>();
-  for (const y of years) for (const id of rosters[y]) span.set(id, [span.get(id)?.[0] ?? y, y]);
-  const extra = (id: string) => [...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 7;
-  return Object.fromEntries([...span].map(([id, [first, last]]) => [id, last - first + 1 + (first === years[0] ? extra(id) : 0)]));
-}
-
 /** シーズン（p）を終えた球団 teams から、翌年（year）の名簿とオフの動きを作る。service は1軍の年数（省略すると全員が FA 権を持つ）。 */
 export function runOffseason(teams: TeamData[], p: Pennant, year: number, random: () => number = Math.random, service?: Record<string, number>): { teams: TeamData[]; moves: OffseasonMove[]; service: Record<string, number> } {
   const c: Ctx = { random, used: new Set(teams.flatMap((t) => [...allBatters(t), ...allPitchers(t)].map((x) => x.name))), serial: 0, year };

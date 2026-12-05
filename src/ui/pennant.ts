@@ -7,7 +7,7 @@ import { tripleCrowns, type Season } from '../core/history.ts';
 import { SERIES_NAME, seriesStatus, type Postseason, type SeriesGame } from '../core/postseason.ts';
 import { OFFSEASON_LABEL, type OffseasonKind, type OffseasonMove } from '../core/offseason.ts';
 import { offseasonMoveNews, seriesNews, titleNews, type NewsArticle } from '../core/news.ts';
-import { teamsOf } from '../core/seasons.ts';
+import { hasRoster, teamsOf } from '../core/seasons.ts';
 import { newsHtml } from './news.ts';
 import { NOTICE_LABEL, type Notice } from '../core/registration.ts';
 import { allBatters, allPitchers, ROLE_LABEL, teamStyle, type PitcherRole, type TeamData } from '../core/teams.ts';
@@ -155,7 +155,7 @@ function noticesHtml(p: Pennant, teams: TeamData[], you: string, days = 30): str
   return `<div class="pennant-notices">${sections.join('')}</div>`;
 }
 
-/** ニーマシリーズの勝敗の見出し（優勝、または途中の勝敗と次の試合）。 */
+/** クラウンシリーズの勝敗の見出し（優勝、または途中の勝敗と次の試合）。 */
 export function seriesHeadHtml(ps: Postseason, teams: TeamData[]): string {
   const st = seriesStatus(ps);
   const short = (id: string) => esc(teams.find((t) => t.id === id)?.shortName ?? id);
@@ -228,7 +228,7 @@ function seriesStatsHtml(ps: Postseason, teams: TeamData[], you: string): string
   return `<h3>シリーズの成績</h3>${tables}`;
 }
 
-/** いまのシーズンのポストシーズン：ファイナルの結果と、ニーマシリーズの勝敗・各試合のスコア・選手の成績。 */
+/** いまのシーズンのポストシーズン：ファイナルの結果と、クラウンシリーズの勝敗・各試合のスコア・選手の成績。 */
 export function postseasonHtml(ps: Postseason, teams: TeamData[], you = ''): string {
   const name = (id: string) => {
     const t = teams.find((x) => x.id === id);
@@ -242,7 +242,7 @@ export function postseasonHtml(ps: Postseason, teams: TeamData[], you = ''): str
   return `<div class="history-series">${firstStages}${finals}${games}${seriesStatsHtml(ps, teams, you)}<p class="note">シリーズの試合はシーズンの成績には数えません。</p></div>`;
 }
 
-/** 試合のあとに出す、ニーマシリーズの勝敗。 */
+/** 試合のあとに出す、クラウンシリーズの勝敗。 */
 export function seriesSummaryHtml(ps: Postseason, teams: TeamData[]): string {
   const st = seriesStatus(ps);
   const short = (id: string) => esc(teams.find((t) => t.id === id)?.shortName ?? id);
@@ -251,7 +251,7 @@ export function seriesSummaryHtml(ps: Postseason, teams: TeamData[]): string {
   return `<div class="pennant-summary"><div>${SERIES_NAME}　${tally}</div><div>${after}</div></div>`;
 }
 
-/** 前の年のシーズンの部品：ニーマシリーズ、リーグごとの最終順位、タイトル。 */
+/** 前の年のシーズンの部品：クラウンシリーズ、リーグごとの最終順位、タイトル。 */
 function seasonParts(s: Season, teams: TeamData[], you: string) {
   const team = (id: string) => teams.find((t) => t.id === id);
   const name = (id: string) => {
@@ -393,7 +393,7 @@ export function currentNews(p: Pennant, teams: TeamData[]): NewsArticle[] {
   return [...games, ...events.filter((a) => a.date <= date), ...fa].sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** タブ（0 = 順位表、1 = 打撃、2 = 投手、3 = 公示、4 = ニーマシリーズ、5 = ニュース、6 = 交流戦、7 = オールスター、8 = ファーム、9 = オープン戦、10 = 表彰）の中身。 */
+/** タブ（0 = 順位表、1 = 打撃、2 = 投手、3 = 公示、4 = クラウンシリーズ、5 = ニュース、6 = 交流戦、7 = オールスター、8 = ファーム、9 = オープン戦、10 = 表彰）の中身。 */
 export function pennantHtml(p: Pennant, teams: TeamData[], tab: number, you: string): string {
   if (tab === 6) return interleagueHtml(p, teams, you);
   if (tab === 7) return allStarHtml(p, teams);
@@ -416,9 +416,11 @@ export function pennantHtml(p: Pennant, teams: TeamData[], tab: number, you: str
 
 /** 今年の新人：前の年の名簿にいなかった選手。 */
 export function rookiesOf(teams: TeamData[]): Set<string> {
-  const ids = (list: TeamData[]) => list.flatMap((t) => [...allBatters(t), ...allPitchers(t)].map((x) => x.id));
-  const before = new Set(ids(teamsOf(SEASON_YEAR - 1, teams)));
-  return new Set(ids(teams).filter((id) => !before.has(id)));
+  const players = (list: TeamData[]) => list.flatMap((t) => [...allBatters(t), ...allPitchers(t)]);
+  // 最初のシーズンは前の年の名簿がないので、球団データの新人（rookie）。
+  if (!hasRoster(SEASON_YEAR - 1)) return new Set(players(teams).filter((p) => p.rookie).map((p) => p.id));
+  const before = new Set(players(teamsOf(SEASON_YEAR - 1, teams)).map((x) => x.id));
+  return new Set(players(teams).map((x) => x.id).filter((id) => !before.has(id)));
 }
 
 /** 試合結果の画面に出す、あなたのチームの順位と他球場の結果。 */

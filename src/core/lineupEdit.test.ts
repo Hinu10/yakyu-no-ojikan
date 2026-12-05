@@ -26,10 +26,12 @@ test('守備位置の入れ替え：打順はそのままで、試合ではそ�
 
 test('控えと代える：控えの選手がその打順・守備位置に入る', () => {
   const bench = t.batters.find((b) => !t.lineup.includes(b.id))!;
-  const pos = lineupOf(t)[4].position;
-  const team = applyLineupEdit(t, replaceSlot(editOf(t), 4, bench.id)).team;
-  assert.equal(team.lineup[4], bench.id);
-  assert.equal(lineupOf(team)[4].position, pos);
+  // 指名打者でない打順（指名打者の枠は守備位置を持たない）。
+  const at = lineupOf(t).findIndex((b, i) => i >= 4 && b.position !== 'DH');
+  const pos = lineupOf(t)[at].position;
+  const team = applyLineupEdit(t, replaceSlot(editOf(t), at, bench.id)).team;
+  assert.equal(team.lineup[at], bench.id);
+  assert.equal(lineupOf(team)[at].position, pos);
   assert.equal(team.batters.find((b) => b.id === bench.id)!.position, pos);
 });
 
@@ -46,22 +48,22 @@ test('1軍にいない選手は、元のスタメンか控えで埋めて直す�
 });
 
 test('指名打者は守備位置ではない：指名打者に入れた選手の本職はそのまま', () => {
-  const kanbu = parseTeams(raw).find((x) => x.id === 'kanbu')!;
-  const e = editOf(kanbu);
+  const hirono = parseTeams(raw).find((x) => x.id === 'hirono')!;
+  const e = editOf(hirono);
   const at = e.slots.findIndex((s) => s.pos === 'DH');
-  const bench = kanbu.batters.find((b) => !kanbu.lineup.includes(b.id))!;
-  const team = applyLineupEdit(kanbu, replaceSlot(e, at, bench.id)).team;
+  const bench = hirono.batters.find((b) => !hirono.lineup.includes(b.id))!;
+  const team = applyLineupEdit(hirono, replaceSlot(e, at, bench.id)).team;
   assert.equal(team.batters.find((b) => b.id === bench.id)!.position, bench.position);
   assert.equal(team.dh, bench.id);
   assert.equal(lineupOf(team)[at].position, 'DH');
-  // 藤堂寺は本職の中堅のまま、打順では指名打者。
-  assert.equal(kanbu.batters.find((b) => b.id === 'kbt-08')!.position, 'CF');
-  assert.equal(lineupOf(kanbu).find((b) => b.id === 'kbt-08')!.position, 'DH');
+  // 球団データの指名打者も、本職の守備位置のまま、打順では指名打者。
+  assert.notEqual(hirono.batters.find((b) => b.id === hirono.dh)!.position, 'DH');
+  assert.equal(lineupOf(hirono).find((b) => b.id === hirono.dh)!.position, 'DH');
 });
 
 test('試合が始まっても、指名打者の選手は控えに出ない', () => {
-  const kanbu = parseTeams(raw).find((x) => x.id === 'kanbu')!;
-  const s = createGameState(other, kanbu, 3);
-  assert.ok(!benchBatters(s.teams[1]).some((b) => b.id === 'kbt-08'));
-  assert.equal(s.teams[1].positions[s.teams[1].lineup.findIndex((b) => b.id === 'kbt-08')], 'DH');
+  const hirono = parseTeams(raw).find((x) => x.id === 'hirono')!;
+  const s = createGameState(other, hirono, 3);
+  assert.ok(!benchBatters(s.teams[1]).some((b) => b.id === hirono.dh));
+  assert.equal(s.teams[1].positions[s.teams[1].lineup.findIndex((b) => b.id === hirono.dh)], 'DH');
 });

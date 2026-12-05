@@ -6,7 +6,7 @@ import { seasonAwards, sawamuraPoints } from './awards.ts';
 import { farmDay, playPreseason, PRESEASON_GAMES } from './farm.ts';
 import { createGameState, emptyPitchingLine, onBasePct, score } from './gameState.ts';
 import { Match } from './match.ts';
-import { estimateService, runOffseason, waiverOrder, FA_YEARS } from './offseason.ts';
+import { runOffseason, waiverOrder, FA_YEARS } from './offseason.ts';
 import { addGame, calendarDay, emptyPennant, emptyRecord, interleagueStandings, leagues, magicNumber, SEASON_GAMES, standings, titleRaces, type Pennant } from './pennant.ts';
 import { DEADLINE_GAME_DAY } from './registration.ts';
 import { Rng } from './rng.ts';
@@ -204,12 +204,6 @@ test('FA：年数の足りない選手は宣言せず、1位指名は全球団�
   assert.equal(firsts.length, 12);
   assert.equal(new Set(firsts.map((m) => m.name)).size, 12);
   assert.ok(FA_YEARS.domestic === 8);
-});
-
-test('1軍の年数の見積もり：記録の飛んだ年も続けて数え、古くからいる選手には前の年数を足す', () => {
-  const s = estimateService({ 2020: ['old'], 2024: ['old', 'new'], 2026: ['old', 'new'] });
-  assert.ok(s.old >= 7 && s.old <= 13);
-  assert.equal(s.new, 3);
 });
 
 test('FA：権利を持つ選手が宣言し、移籍にはランクがつき、権利の年数が戻る', () => {

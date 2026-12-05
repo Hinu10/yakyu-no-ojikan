@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
 import { FRAGILITY, initialRegistration, injuryChance, INJURY_DAYS, REREGISTER_DAYS, registeredTeam, rosterMoves, syncRoster } from './registration.ts';
-import { parseTeams, roleOf, withinForeignLimit } from './teams.ts';
+import { isStarBatter, parseTeams, roleOf, withinForeignLimit } from './teams.ts';
 
 const teams = parseTeams(raw);
 const t = teams[0];
@@ -17,7 +17,10 @@ test('開幕時の登録は teams.json のとおり', () => {
 });
 
 test('ひどい不調の1軍の選手を抹消し、同じ守備位置の2軍の選手を登録する。打順の穴もその選手で埋める', () => {
-  const out = t.batters.find((b) => b.id === t.lineup[0])!;
+  // 1軍に同じ守備位置の控えがいないスタメン（穴は2軍から上がった選手で埋まる）。
+  const bench = t.batters.filter((b) => !t.lineup.includes(b.id));
+  const out = t.batters.find((b) => t.lineup.includes(b.id) && !isStarBatter(b) && b.id !== t.dh && !bench.some((x) => x.position === b.position))!;
+  const slot = t.lineup.indexOf(out.id);
   const conditions = { [out.id]: -1 };
   const { registrations, notices } = rosterMoves({}, [t], conditions, 5, always);
   // 入れ替えは「登録」「抹消」の順に公示する（返り咲きの入れ替えも同じ日に起きうる）。
@@ -27,20 +30,19 @@ test('ひどい不調の1軍の選手を抹消し、同じ守備位置の2軍の
   assert.equal(up.position, out.position);
   const r = registeredTeam(t, registrations[t.id]);
   assert.ok(!r.batters.some((b) => b.id === out.id) && r.farm!.batters.some((b) => b.id === out.id));
-  assert.equal(r.lineup[0], up.id);
+  assert.equal(r.lineup[slot], up.id);
   assert.equal(r.batters.length, t.batters.length, '1軍の人数は変わらない');
 });
 
-test('有馬は不調でも自動入れ替えで2軍へ落とさない', () => {
-  const kanbu = teams.find((team) => team.id === 'kanbu')!;
-  const arima = kanbu.batters.find((b) => b.id === 'hnz-04')!;
-  assert.ok(kanbu.lineup.includes(arima.id));
-  const injuryChecks = kanbu.batters.length + kanbu.pitchers.length;
+test('主力打者は不調でも自動入れ替えで2軍へ落とさない', () => {
+  const hirono = teams.find((team) => team.batters.some((b) => team.lineup.includes(b.id) && isStarBatter(b)))!;
+  const arima = hirono.batters.find((b) => hirono.lineup.includes(b.id) && isStarBatter(b))!;
+  const injuryChecks = hirono.batters.length + hirono.pitchers.length;
   let calls = 0;
   const random = () => ++calls === injuryChecks + 1 ? 0 : 0.99;
-  const { registrations, notices } = rosterMoves({}, [kanbu], { [arima.id]: -1 }, 5, random);
+  const { registrations, notices } = rosterMoves({}, [hirono], { [arima.id]: -1 }, 5, random);
   assert.ok(!notices.some((n) => n.kind === 'down' && n.id === arima.id));
-  const active = registeredTeam(kanbu, registrations[kanbu.id]);
+  const active = registeredTeam(hirono, registrations[hirono.id]);
   assert.ok(active.batters.some((b) => b.id === arima.id));
   assert.ok(active.lineup.includes(arima.id));
 });
@@ -151,12 +153,12 @@ test('roster の無い古い保存でも、新しく1軍に入った選手を登
 });
 
 test('外国人枠：1軍の外国人が5人なら、不調の日本人選手の代わりに2軍の外国人選手は上がらない', () => {
-  // 救援3人と先発1人、野手のマルコスで5人。2軍の先発も全員外国人にする。
+  // 救援3人と先発1人、野手の外国人1人で5人。2軍の先発も全員外国人にする。
   const relievers = t.pitchers.filter((p) => roleOf(p) !== 'starter').slice(0, 3).map((p) => p.id);
   const full = {
     ...t,
-    pitchers: t.pitchers.map((p) => (relievers.includes(p.id) || p.id === t.startingPitcher ? { ...p, foreign: true } : p)),
-    farm: { ...t.farm!, pitchers: t.farm!.pitchers.map((p) => (roleOf(p) === 'starter' ? { ...p, foreign: true } : p)) }
+    pitchers: t.pitchers.map((p) => ({ ...p, foreign: relievers.includes(p.id) || p.id === t.startingPitcher })),
+    farm: { ...t.farm!, pitchers: t.farm!.pitchers.map((p) => ({ ...p, foreign: roleOf(p) === 'starter' })) }
   };
   assert.ok(withinForeignLimit(full.batters, full.pitchers));
   const out = full.pitchers.find((p) => roleOf(p) === 'starter' && p.id !== full.startingPitcher)!;

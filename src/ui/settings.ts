@@ -48,7 +48,7 @@ export interface Settings {
 import type { LineupEdit } from '../core/lineupEdit.ts';
 
 const KEY = `${STORAGE_PREFIX}.settings`;
-export const DEFAULT_SETTINGS: Settings = { team: 'maikai', opponent: 'jogawa', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter' };
+export const DEFAULT_SETTINGS: Settings = { team: 'morino', opponent: 'benisaka', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter' };
 
 export const lineupKey = (year: number, team: string) => `${year}:${team}`;
 export const savedLineup = (settings: Settings, year = settings.year, team = settings.team): LineupEdit | undefined =>

@@ -36,22 +36,22 @@ test('公示のタブ：新しい日から、同じ日は登録・抹消の順�
   assert.ok(pennantHtml(emptyPennant(), teams, 3, t.id).includes('まだ公示はありません'));
 });
 
-test('ニーマシリーズのタブ：各試合のスコア（イニングごと・R・H）と、投手の役割つきの成績が出る', () => {
-  const tab = pennantTabs().indexOf('ニーマシリーズ');
+test('クラウンシリーズのタブ：各試合のスコア（イニングごと・R・H）と、投手の役割つきの成績が出る', () => {
+  const tab = pennantTabs().indexOf('クラウンシリーズ');
   assert.equal(tab, 4);
-  assert.ok(pennantHtml(emptyPennant(), teams, tab, 'kanbu').includes('シーズンが終わると'));
+  assert.ok(pennantHtml(emptyPennant(), teams, tab, 'hirono').includes('シーズンが終わると'));
   const ps: Postseason = {
     finals: [],
-    first: 'kanbu',
-    second: 'kamiyama',
-    games: [{ n: 1, away: 'kamiyama', home: 'kanbu', awayRuns: 1, homeRuns: 2, innings: [[0, 0, 1, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 0, 0, 0]], hits: [5, 7], batting: { a: { pa: 4, ab: 4, h: 2, hr: 1, rbi: 2, bb: 0, so: 1, sb: 1 } } }],
+    first: 'hirono',
+    second: 'tetsumine',
+    games: [{ n: 1, away: 'tetsumine', home: 'hirono', awayRuns: 1, homeRuns: 2, innings: [[0, 0, 1, 0, 0, 0, 0, 0, 0], [0, 2, 0, 0, 0, 0, 0, 0]], hits: [5, 7], batting: { a: { pa: 4, ab: 4, h: 2, hr: 1, rbi: 2, bb: 0, so: 1, sb: 1 } } }],
     batting: { a: { pa: 4, ab: 4, h: 2, hr: 1, rbi: 2, g: 1 } },
     pitching: { b: { outs: 27, r: 1, h: 5, so: 9, bb: 1, w: 1, l: 0, g: 1 }, c: { outs: 3, r: 0, h: 0, so: 2, bb: 0, w: 0, l: 0, g: 1 } },
-    players: { a: { name: '打者甲', team: 'kanbu' }, b: { name: '投手乙', team: 'kanbu', role: 'starter' }, c: { name: '投手丙', team: 'kamiyama', role: 'closer' } }
+    players: { a: { name: '打者甲', team: 'hirono' }, b: { name: '投手乙', team: 'hirono', role: 'starter' }, c: { name: '投手丙', team: 'tetsumine', role: 'closer' } }
   };
   const p = { ...emptyPennant(), postseason: ps };
   const over = Object.fromEntries(teams.map((t) => [t.id, { w: 72, l: 71, t: 0, rs: 0, ra: 0, innings: 9 * 143 }]));
-  const html = pennantHtml({ ...p, teams: over }, teams, tab, 'kanbu');
+  const html = pennantHtml({ ...p, teams: over }, teams, tab, 'hirono');
   assert.ok(html.includes('第1戦') && html.includes('<th>R</th><th>H</th>'));
   assert.ok(html.includes('<td>X</td>'), '後攻が勝って9回裏が無ければ X');
   assert.ok(html.includes('打者甲') && html.includes('.500'));
@@ -60,11 +60,11 @@ test('ニーマシリーズのタブ：各試合のスコア（イニングご�
 });
 
 test('進行した年のオフの動きも、翌年以降にニュースとして読み返せる', () => {
-  addPastSeasons([{ year: 2026, leagues: [], titles: [], series: { name: SERIES_NAME, teams: ['facrom', 'kanbu'], wins: [4, 0], ties: 0, winner: 'facrom', games: [] } }]);
-  addPastMoves({ 2027: [{ kind: 'release-signing', team: 'facrom', from: 'kanbu', name: '再起 太郎', note: '投手' }] });
+  addPastSeasons([{ year: 2026, leagues: [], titles: [], series: { name: SERIES_NAME, teams: ['aoto', 'hirono'], wins: [4, 0], ties: 0, winner: 'aoto', games: [] } }]);
+  addPastMoves({ 2027: [{ kind: 'release-signing', team: 'aoto', from: 'hirono', name: '再起 太郎', note: '投手' }] });
   const tabs = pastPennantTabs(2026, teams);
   assert.ok(tabs.includes(NEWS_TAB));
-  const html = pastPennantHtml(2026, teams, tabs.indexOf(NEWS_TAB), 'facrom');
+  const html = pastPennantHtml(2026, teams, tabs.indexOf(NEWS_TAB), 'aoto');
   // ほかのテストに残さない。
   addPastMoves({ 2027: [] });
   assert.ok(html.includes('2026-2027 オフシーズン ニュース'));
