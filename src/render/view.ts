@@ -188,8 +188,9 @@ export class MatchView {
 
   resize(w: number, h: number) {
     this.camera.aspect = w / h;
-    // 縦長の画面でも球場が入るよう、狭いときは画角を広げる。
-    this.rig.baseFov = w / h < 1.2 ? 62 : 48;
+    // 縦長の画面でも球場が入るよう、狭いときは画角を広げる（スマホの縦持ちはさらに広く）。
+    const aspect = w / h;
+    this.rig.baseFov = aspect >= 1.2 ? 48 : aspect >= 0.75 ? 62 : 78;
     this.camera.fov = this.rig.baseFov;
     this.camera.updateProjectionMatrix();
   }

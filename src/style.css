@@ -1331,3 +1331,240 @@ button {
 }
 .news-body p { margin: 0 0 6px; }
 .news-lead { font-weight: 700; }
+
+/* ---- スマホ：タッチ操作と画面の端 ---- */
+/* ノッチ・ホームバー・角の丸みを避ける（3D の背景は画面いっぱい）。 */
+#ui {
+  inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+body.touch {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+/* キーボードの操作ガイドは、タッチのボタンの文字で代わりになる。 */
+body.touch .guide {
+  display: none;
+}
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  touch-action: none;
+}
+.touch-controls.show {
+  display: block;
+}
+.touch-controls [hidden] {
+  display: none !important;
+}
+.touch-stick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.32));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 4px 14px rgba(0, 20, 60, 0.25);
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.touch-stick.down {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.42));
+}
+.touch-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3px 10px rgba(0, 20, 60, 0.35);
+  pointer-events: none;
+}
+.touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(27, 58, 140, 0.72);
+  color: #fff;
+  font: 900 14px/1.1 inherit;
+  font-family: inherit;
+  box-shadow: 0 4px 12px rgba(0, 20, 60, 0.3);
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-btn.down {
+  transform: scale(0.93);
+  background: rgba(255, 122, 26, 0.9);
+}
+/* 右下：J（大きい）・K・L・R を親指の届く扇形に並べる。 */
+.touch-buttons {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 200px;
+  height: 170px;
+}
+.touch-buttons .touch-btn {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+}
+.touch-buttons .touch-primary {
+  right: 0;
+  bottom: 0;
+  width: 92px;
+  height: 92px;
+  font-size: 17px;
+  background: rgba(255, 122, 26, 0.85);
+}
+.touch-buttons .touch-secondary {
+  right: 102px;
+  bottom: 4px;
+}
+.touch-buttons .touch-switch {
+  right: 14px;
+  bottom: 102px;
+}
+.touch-buttons .touch-steal {
+  right: 88px;
+  bottom: 78px;
+  width: 54px;
+  height: 54px;
+  font-size: 13px;
+}
+/* 立ち位置（Q/E）はスティックの右。 */
+.touch-shift {
+  position: absolute;
+  left: 162px;
+  bottom: 24px;
+  display: flex;
+  gap: 8px;
+}
+.touch-shift .touch-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+/* 右上：カメラ・モード・早送り・ポーズ。 */
+.touch-top {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+}
+.touch-top .touch-btn {
+  min-width: 44px;
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 10px;
+  font-size: 12px;
+  background: rgba(20, 30, 50, 0.6);
+}
+@media (max-height: 430px) {
+  .touch-stick {
+    width: 116px;
+    height: 116px;
+    left: 12px;
+    bottom: 10px;
+  }
+  .touch-knob {
+    width: 50px;
+    height: 50px;
+  }
+  .touch-buttons {
+    right: 10px;
+    bottom: 8px;
+  }
+  .touch-shift {
+    left: 138px;
+    bottom: 14px;
+  }
+}
+
+/* スマホでは HUD を小さくし、タッチのボタンと重ならない場所へ寄せる。 */
+.touch-controls {
+  z-index: 10;
+}
+body.touch .scorebox {
+  transform: scale(0.72);
+  transform-origin: top left;
+}
+body.touch .mode {
+  top: 54px;
+  transform: scale(0.8);
+  transform-origin: top right;
+}
+body.touch .select {
+  bottom: auto;
+  top: 122px;
+  transform: scale(0.78);
+  transform-origin: top right;
+}
+body.touch .card {
+  bottom: 200px;
+  transform: scale(0.85);
+}
+body.touch .card.batter {
+  transform-origin: bottom left;
+}
+body.touch .card.pitcher {
+  transform-origin: bottom right;
+}
+/* 横向きのスマホのように背の低い画面では、選手のカードは出さない（ポーズの「選手・打順」で見られる）。 */
+@media (max-height: 600px) {
+  body.touch .card {
+    display: none;
+  }
+  body.touch .select {
+    top: 96px;
+    transform: scale(0.68);
+  }
+  body.touch .mode {
+    top: 50px;
+    transform: scale(0.72);
+  }
+  body.touch .mode .strat,
+  body.touch .mode .next {
+    display: none;
+  }
+}
+
+/* 幅の狭い画面（スマホの縦持ち）：メニューは項目名の下に選択肢を並べる。 */
+@media (max-width: 600px) {
+  .menu-list {
+    min-width: 0;
+    width: 100%;
+  }
+  .menu-row:not(.button) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .menu-options,
+  .menu-group {
+    justify-content: flex-start;
+  }
+  .menu-group-label {
+    width: 100%;
+  }
+  .title-card {
+    padding: 18px 14px 16px;
+    width: 94vw;
+  }
+  /* 立ち位置のボタンはスティックの上へ。 */
+  .touch-shift {
+    left: 22px;
+    bottom: 162px;
+  }
+}

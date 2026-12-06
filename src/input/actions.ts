@@ -1,5 +1,6 @@
 // 入力のアクションマップ。ゲーム側はキー名ではなくアクション名で入力を読む。
 // キーボードを優先し、Gamepad API（標準マッピング）でゲームパッドも同じアクションに割り当てる。
+import type { TouchControls } from './touch.ts';
 
 export type Action = 'primary' | 'secondary' | 'switch' | 'steal' | 'pause' | 'mode' | 'fast' | 'tactic1' | 'tactic2' | 'tactic3' | 'camera';
 
@@ -68,6 +69,8 @@ export class InputMap {
   private readonly tapped = new Set<string>();
   private padHeldBefore = emptyRecord();
   enabled = true;
+  /** タッチ操作（スマホ）。あればキーボードと同じアクションとして読む。 */
+  touch: TouchControls | null = null;
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => {
@@ -115,6 +118,19 @@ export class InputMap {
     }
     this.padHeldBefore = padHeld;
     this.tapped.clear();
+
+    const touch = this.touch;
+    if (touch) {
+      for (const a of ACTIONS) {
+        held[a] ||= touch.held.has(a);
+        pressed[a] ||= touch.tapped.has(a);
+      }
+      x += touch.move.x;
+      y += touch.move.y;
+      const tap = (b: 'shiftLeft' | 'shiftRight') => touch.held.has(b) || touch.tapped.has(b);
+      shift = Math.max(-1, Math.min(1, shift + (tap('shiftRight') ? 1 : 0) - (tap('shiftLeft') ? 1 : 0)));
+      touch.tapped.clear();
+    }
 
     const len = Math.hypot(x, y);
     if (len > 1) {
