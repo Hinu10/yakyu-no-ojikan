@@ -24,6 +24,7 @@ import { Match, type BattingControl, type FieldingControl, type Phase, type Runn
 import type { PlaySim } from './core/play.ts';
 import { accentColor, allBatters, allPitchers, parseTeams, roleOf, rotationStarter, teamStyle, type TeamData } from './core/teams.ts';
 import { InputMap, type InputFrame } from './input/actions.ts';
+import { isTouchDevice, TouchControls } from './input/touch.ts';
 import { MatchView } from './render/view.ts';
 import { HELP_HTML } from './ui/help.ts';
 import { Hud, MODE_LABEL } from './ui/hud.ts';
@@ -172,6 +173,8 @@ class App {
   private pennant = withPostseason(withOpening(withConditions(syncRosters(loadPennant(), teams))));
   private readonly hud = new Hud();
   private readonly ui = document.getElementById('ui')!;
+  /** スマホのタッチ操作（タッチできる端末だけ）。 */
+  private touch: TouchControls | null = null;
   private readonly menuEl = document.createElement('div');
   private readonly pauseEl = document.createElement('div');
   private readonly resultEl = document.createElement('div');
@@ -200,7 +203,13 @@ class App {
     window.addEventListener('pointerdown', () => this.sound.unlock());
     window.addEventListener('keydown', () => this.sound.unlock());
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    // スマホは画面が細かいぶん描画が重いので、解像度の倍率を少し抑える。
+    this.renderer.setPixelRatio(Math.min(isTouchDevice() ? 1.5 : 2, window.devicePixelRatio));
+    if (isTouchDevice()) {
+      document.body.classList.add('touch');
+      this.touch = new TouchControls(this.ui);
+      this.input.touch = this.touch;
+    }
 
     // 球団はリーグごとにまとめて並べる（A/D で送る順もこの順）。
     const ordered = leagues(teams).flatMap((l) => l.teams);
@@ -1437,6 +1446,12 @@ class App {
       if (this.screen === 'match') this.hud.update(this.match, this.view, w, h, this.speed);
     } else {
       this.view.idle(dt, this.parksOpen);
+    }
+    if (this.touch) {
+      // 試合中で、ポーズや選手交代などの画面を開いていないときだけ出す（開いている画面はタップで操作する）。
+      const playing = this.screen === 'match' && !!this.match && !this.paused && !this.helpOpen && !this.rosterOpen && !this.pennantOpen && !this.parksOpen && !this.subsOpen && !this.lineupOpen;
+      this.touch.visible = playing;
+      if (playing) this.touch.setLabels(this.hud.touchLabels);
     }
     this.renderer.render(this.view.scene, this.view.camera);
     requestAnimationFrame((t) => this.loop(t));

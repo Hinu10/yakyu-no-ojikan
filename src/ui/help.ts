@@ -2,6 +2,9 @@
 export const HELP_HTML = `
 <h2>操作説明</h2>
 <div class="help-grid">
+  <section class="touch-help"><h3>スマホ・タブレット</h3>
+    <p>左下のスティックが <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>（コース・カーソル・選手の移動・送球の方向）、右下のボタンが <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>R</kbd>、◀ ▶ が <kbd>Q</kbd><kbd>E</kbd> です。ボタンの文字は場面ごとに「投球」「スイング」「送球」などに変わります。</p>
+    <p>右上のボタンでカメラ・モード切替・ポーズ（自動モードでは早送りも）。下のキーの説明は、同じ役目のボタンに読み替えてください。</p></section>
   <section><h3>投球（守備のとき）</h3>
     <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> コースを動かす</p>
     <p><kbd>Q</kbd><kbd>E</kbd> プレートを踏む位置を左右に動かす</p>

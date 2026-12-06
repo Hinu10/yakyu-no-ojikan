@@ -70,7 +70,8 @@ export class CameraRig {
 
   /** カメラ A の画角。投手側は望遠、打者の後ろに寄るときは少し絞る。 */
   private fovA(f: CameraFocus): number {
-    if (this.view === 'pitcher') return f.close ? 3.6 : 4.6;
+    // 投手側の望遠も、画面が縦長なら基本の画角と同じ割合で広げる。
+    if (this.view === 'pitcher') return (f.close ? 3.6 : 4.6) * (this.baseFov / 48);
     if (this.view === 'high') return this.baseFov;
     return f.close ? this.baseFov * 0.75 : this.baseFov;
   }

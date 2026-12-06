@@ -6,6 +6,7 @@ import type { Match } from '../core/match.ts';
 import { ARM_SLOT_LABEL, deliveryOf, PITCHES, staminaLeft } from '../core/pitching.ts';
 import { accentColor, ROLE_LABEL, roleOf } from '../core/teams.ts';
 import { POSITION_LABEL } from '../core/types.ts';
+import type { TouchLabels } from '../input/touch.ts';
 import type { MatchView } from '../render/view.ts';
 import { conditionBadge } from './roster.ts';
 import { formatAverage, formatEra, formatInnings, type SeasonPitching, type SeasonStats } from './season.ts';
@@ -24,6 +25,8 @@ function bar(v: number, cls = '') {
 }
 
 export class Hud {
+  /** タッチ操作のボタンに出す文字（場面ごと。null のボタンは隠す）。 */
+  touchLabels: TouchLabels = {};
   readonly el: HTMLElement;
   private readonly parts: Record<string, HTMLElement> = {};
   private readonly cache = new Map<string, string>();
@@ -252,28 +255,51 @@ export class Hud {
       this.parts.banner.textContent = msg?.text ?? '';
     }
 
-    // 操作ガイド。
+    // 操作ガイド。タッチのボタンの文字も同じ場面分けで決める（t）。
     const g: string[] = [];
+    const t: TouchLabels = { primary: null, secondary: null, switch: null, steal: null, shiftLeft: null, shiftRight: null };
     const play = m.phase === 'play' ? m.play : null;
     if (play && play.controlled >= 0) {
       const f = play.fielders[play.controlled];
       g.push(f.hasBall ? 'J＋方向 送球（W 二塁・D 一塁・A 三塁・S 本塁、J だけ＝おすすめ）' : 'WASD 移動', 'K ダイブ', 'L 選手切替');
+      Object.assign(t, { primary: f.hasBall ? '送球' : null, secondary: 'ダイブ', switch: '切替' });
     } else if (play && m.isHuman(battingTeam(s))) {
       const sel = play.selectedRunner < 0 ? '全員' : play.runners[play.selectedRunner]?.name ?? '全員';
       g.push(`J 進塁`, `K 帰塁`, `L 走者切替（いま：${esc(sel)}）`, `走塁：${m.running === 'auto' ? 'オート' : '手動'}`);
+      Object.assign(t, { primary: '進塁', secondary: '帰塁', switch: '走者' });
     } else if (m.humanPitching && m.phase === 'pre-pitch') {
       g.push('WASD コース', 'Q/E プレートの位置', 'L 球種', 'J 投球');
-      if (m.pickoffBases().length) g.push(m.pickoffBases().length > 1 ? 'R 牽制（D＋R 一塁・W＋R 二塁）' : `R ${m.pickoffBases()[0] === 1 ? '一塁' : '二塁'}へ牽制`);
+      Object.assign(t, { primary: '投球', switch: '球種', shiftLeft: '◀', shiftRight: '▶', secondary: m.clock <= m.ibbArmedUntil ? 'もう一度' : '敬遠' });
+      if (m.pickoffBases().length) {
+        g.push(m.pickoffBases().length > 1 ? 'R 牽制（D＋R 一塁・W＋R 二塁）' : `R ${m.pickoffBases()[0] === 1 ? '一塁' : '二塁'}へ牽制`);
+        t.steal = '牽制';
+      }
       g.push(m.clock <= m.ibbArmedUntil ? 'もう一度 K で申告敬遠' : 'K×2 申告敬遠');
     } else if (m.humanBatting && (m.phase === 'pre-pitch' || m.phase === 'windup' || m.phase === 'pitch')) {
       if (m.easyBatting) g.push('J スイング（タイミングだけ）', 'W＋J フライ寄り', 'S＋J ゴロ寄り', 'L ミート/強振', 'K バント');
       else g.push('WASD カーソル', 'J スイング', 'L ミート/強振', 'K バント');
-      if (m.phase !== 'pitch') g.push('Q/E 立ち位置（緑の帯がバットの芯）');
-      if (m.stealers.length) g.push(m.phase === 'pre-pitch' ? `${m.stealSign()}（R で取り消し）` : '盗塁！');
-      else if (m.phase !== 'pitch' && m.stealCandidates().length > 1) g.push('R 盗塁（W＋R 二塁走者だけ）');
-      else if (m.phase !== 'pitch' && m.stealCandidates().length) g.push('R 盗塁');
+      Object.assign(t, { primary: 'スイング', secondary: 'バント', switch: '強振' });
+      if (m.phase !== 'pitch') {
+        g.push('Q/E 立ち位置（緑の帯がバットの芯）');
+        Object.assign(t, { shiftLeft: '◀', shiftRight: '▶' });
+      }
+      if (m.stealers.length) {
+        g.push(m.phase === 'pre-pitch' ? `${m.stealSign()}（R で取り消し）` : '盗塁！');
+        if (m.phase === 'pre-pitch') t.steal = '取消';
+      } else if (m.phase !== 'pitch' && m.stealCandidates().length > 1) {
+        g.push('R 盗塁（W＋R 二塁走者だけ）');
+        t.steal = '盗塁';
+      } else if (m.phase !== 'pitch' && m.stealCandidates().length) {
+        g.push('R 盗塁');
+        t.steal = '盗塁';
+      }
     }
-    if ((m.phase === 'result' && (m.trot || m.brawl)) || SCENES.includes(m.phase)) g.push('J スキップ');
+    if ((m.phase === 'result' && (m.trot || m.brawl)) || SCENES.includes(m.phase)) {
+      g.push('J スキップ');
+      t.primary = 'スキップ';
+    }
+    t.fast = m.mode === 'auto' ? '早送り' : null;
+    this.touchLabels = t;
     if (m.mode === 'auto') g.push('F 早送り');
     if (m.timeoutRequested) g.push('タイム要求中（次の投球前に選手交代）');
     g.push('C カメラ', 'Tab モード切替', 'Esc ポーズ');
