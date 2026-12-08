@@ -1,12 +1,14 @@
-// ポストシーズン。両リーグのCSを勝ち上がった2球団で、ニーマシリーズを1試合ずつ戦う。
+import { FIRST_SEASON } from '../game.ts';
+// ポストシーズン。1リーグなら、2位と3位のファーストステージを勝ち上がった球団と1位の球団が、
+// 2リーグなら両リーグのCSを勝ち上がった2球団が、ダイヤモンドシリーズを1試合ずつ戦う。
 // 旧保存データの第8戦打ち切りだけは互換性のため残す。
 import { addLines, addPitchingLines, emptyLine, emptyPitchingLine, type BattingLine, type GameState, type PitchingLine } from './gameState.ts';
 import { emptyRecord, leagues, seasonOver, standings, winPct, SEASON_YEAR, type GameResult, type Pennant } from './pennant.ts';
 import { Match } from './match.ts';
 import { roleOf, type PitcherRole, type TeamData } from './teams.ts';
 
-/** 日本シリーズにあたる、両リーグのファイナルを勝ち上がった球団どうしのシリーズ。 */
-export const SERIES_NAME = 'ニーマシリーズ';
+/** 優勝を決めるシリーズ（1リーグなら1位とファーストステージの勝者、2リーグなら両リーグの代表）。 */
+export const SERIES_NAME = 'ダイヤモンドシリーズ';
 /** 先に4勝したほうが優勝。 */
 export const SERIES_WINS = 4;
 /** 旧保存データの打ち切り回数。新しいシリーズは4勝するまで続く。 */
@@ -44,7 +46,7 @@ export interface Postseason {
   rulesVersion?: 2;
   firstStages?: FirstStageResult[];
   finals: FinalResult[];
-  /** ニーマシリーズの2球団。first が第1・2・6・7戦の本拠地。新ルールでは第8戦も first。 */
+  /** ダイヤモンドシリーズの2球団。first が第1・2・6・7戦の本拠地（1リーグならペナント1位）。新ルールでは第8戦も first。 */
   first: string;
   second: string;
   games: SeriesGame[];
@@ -104,42 +106,61 @@ export function addSeriesGame(ps: Postseason, g: GameResult, s?: GameState): Pos
 }
 
 /**
- * ニーマシリーズを始める。新しい完了済みシーズンならCSを行い、年度で最初の本拠地を決める。
+ * ダイヤモンドシリーズを始める。新しい完了済みシーズンならCSを行い、年度で最初の本拠地を決める。
  * 試験用など未完了のシーズンは渡されたファイナルかリーグ首位を使う。
  */
 export function startPostseason(p: Pennant, teams: TeamData[], finals: FinalResult[] = []): Postseason {
+  if (leagues(teams).length === 1) {
+    // 1リーグ：ペナント1位と、2位・3位のファーストステージの勝者。1位が本拠地を多く持つ。
+    const [leader, second, third] = standings(p, teams).map((r) => r.team);
+    if (!seasonOver(p, teams) || !third) return { rulesVersion: 2, firstStages: [], finals: [], first: leader.id, second: second.id, games: [] };
+    const stage = playFirstStage(p, teams, leagues(teams)[0].name, second, third);
+    return { rulesVersion: 2, firstStages: [stage], finals: [], first: leader.id, second: stage.winner, games: [] };
+  }
   const played = !finals.length && seasonOver(p, teams) ? playClimaxSeries(p, teams) : { firstStages: [] as FirstStageResult[], finals };
   const [a, b] = leagues(teams).map((l) => played.finals.find((f) => f.league === l.name)?.winner ?? standings(p, l.teams)[0].team.id);
   const pct = (id: string) => winPct(p.teams[id] ?? emptyRecord());
-  // 2026年はコスモ（セ相当）の本拠地から。以後は年度ごとに交替する。
-  const hostLeague = SEASON_YEAR % 2 === 0 ? 'コスモ・リーグ' : 'ガイア・リーグ';
+  // 最初の年度は先頭リーグの本拠地から。以後は年度ごとに交替する。
+  const hostLeague = leagues(teams)[(SEASON_YEAR - FIRST_SEASON) % 2]?.name;
   const home = teams.find((t) => t.id === a)?.league === hostLeague ? a : b;
   const [first, second] = seasonOver(p, teams) ? [home, home === a ? b : a] : pct(a) >= pct(b) ? [a, b] : [b, a];
   return { rulesVersion: 2, firstStages: played.firstStages, finals: played.finals, first, second, games: [] };
 }
 
-/** CSはレギュラーシーズンと別に9回制で行い、勝敗だけを保存する。 */
+/** CSの1試合（9回制、自動）を行う関数。勝った球団の id（引き分けは null）を返す。 */
+function seriesPlayer(p: Pennant, teams: TeamData[], leaderId: string) {
+  const find = (id: string) => teams.find((t) => t.id === id)!;
+  let seed = SEASON_YEAR * 1000 + teams.findIndex((t) => t.id === leaderId) * 31;
+  return (away: string, home: string) => {
+    const m = new Match({ away: find(away), home: find(home), innings: 9, mode: 'auto', seed: seed++ });
+    m.skipToEnd();
+    return m.state.winner === null ? null : m.state.winner === 1 ? home : away;
+  };
+}
+
+/** ファーストステージ：2位の本拠地で、先に2勝したほうが勝ち上がる（3試合で決まらなければ2位）。 */
+function playFirstStage(p: Pennant, teams: TeamData[], league: string, second: TeamData, third: TeamData, play = seriesPlayer(p, teams, second.id)): FirstStageResult {
+  const fs: [number, number] = [0, 0];
+  for (let n = 0; n < 3 && fs[0] < 2 && fs[1] < 2; n++) {
+    const winner = play(third.id, second.id);
+    if (winner === second.id) fs[0]++;
+    else if (winner === third.id) fs[1]++;
+  }
+  const challenger = fs[0] >= fs[1] ? second : third;
+  return { league, winner: challenger.id, loser: challenger === second ? third.id : second.id, wins: challenger === second ? fs : [fs[1], fs[0]] };
+}
+
+/** CSはレギュラーシーズンと別に9回制で行い、勝敗だけを保存する（2リーグのとき）。 */
 export function playClimaxSeries(p: Pennant, teams: TeamData[]): { firstStages: FirstStageResult[]; finals: FinalResult[] } {
   const firstStages: FirstStageResult[] = [];
   const finals: FinalResult[] = [];
-  const find = (id: string) => teams.find((t) => t.id === id)!;
   for (const league of leagues(teams)) {
     const rows = standings(p, league.teams);
     const [leader, second, third] = rows.map((r) => r.team);
-    let seed = SEASON_YEAR * 1000 + teams.findIndex((t) => t.id === leader.id) * 31;
-    const play = (away: string, home: string) => {
-      const m = new Match({ away: find(away), home: find(home), innings: 9, mode: 'auto', seed: seed++ });
-      m.skipToEnd();
-      return m.state.winner === null ? null : m.state.winner === 1 ? home : away;
-    };
-    const fs: [number, number] = [0, 0];
-    for (let n = 0; n < 3 && fs[0] < 2 && fs[1] < 2; n++) {
-      const winner = play(third.id, second.id);
-      if (winner === second.id) fs[0]++;
-      else if (winner === third.id) fs[1]++;
-    }
-    const challenger = fs[0] >= fs[1] ? second : third;
-    firstStages.push({ league: league.name, winner: challenger.id, loser: challenger === second ? third.id : second.id, wins: challenger === second ? fs : [fs[1], fs[0]] });
+    const play = seriesPlayer(p, teams, leader.id);
+    const stage = playFirstStage(p, teams, league.name, second, third, play);
+    firstStages.push(stage);
+    const challenger = stage.winner === second.id ? second : third;
     const gap = standings(p, league.teams).find((r) => r.team.id === challenger.id)!.gamesBehind;
     const advantage = gap >= 10 || winPct(p.teams[challenger.id] ?? emptyRecord()) < 0.5 ? 2 : 1;
     const wins: [number, number] = [advantage, 0];

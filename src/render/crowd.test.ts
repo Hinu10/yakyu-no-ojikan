@@ -56,16 +56,30 @@ test('観客が席を離れると座席から消え、戻ると同じ席に現�
   assert.ok(Math.abs(size() - seated) < 1e-6);
 });
 
-test('外野の大きな旗は攻撃中の球団側で振られる', () => {
+test('客席と旗は歓声が上がるまで静止し、歓声が収まるとまた止まる', () => {
   const crowd = new Crowd([
     { x: -50, y: 3, z: 80, yaw: 0, outfield: true },
     { x: 50, y: 3, z: 80, yaw: 0, outfield: true }
   ]);
   const [visitor, home] = parseTeams(raw);
   crowd.setTeams([visitor.colors, home.colors]);
-  crowd.setBattingTeam(1);
-  crowd.update(0.25);
   const flags = crowd['flags'];
-  assert.ok(flags.filter((f) => f.team === 1).some((f) => Math.abs(f.pole.rotation.z) > 0.01));
+  const uniforms = crowd['uniforms'];
+  crowd.update(1);
+  assert.equal(uniforms.uTime.value, 0);
+  assert.ok(flags.every((f) => f.cloth.rotation.y === 0 && f.pole.rotation.z === 0));
+
+  crowd.cheer(1, 1);
+  crowd.update(0.25);
+  assert.ok(uniforms.uEx.value.y > 0);
+  assert.ok(flags.filter((f) => f.team === 1).some((f) => f.pole.rotation.z !== 0));
   assert.ok(flags.filter((f) => f.team === 0).every((f) => f.pole.rotation.z === 0));
+
+  crowd.update(3);
+  assert.equal(crowd.cheering, false);
+  assert.equal(uniforms.uEx.value.lengthSq(), 0);
+  assert.ok(flags.every((f) => f.cloth.rotation.y === 0 && f.pole.rotation.z === 0));
+  const stoppedAt = uniforms.uTime.value;
+  crowd.update(1);
+  assert.equal(uniforms.uTime.value, stoppedAt);
 });

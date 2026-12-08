@@ -23,11 +23,12 @@ test('調子で打者・投手の能力が上下し、0〜100 におさまる', 
   assert.equal(team.batters[0].condition, undefined);
 });
 
-test('限界突破した渕野のミート・パワーは試合前の調子計算でも150を保つ', () => {
-  const kanbu = teams.find((t) => t.id === 'kanbu')!;
-  const fuchino = kanbu.batters.find((b) => b.id === 'kbt-fuchino')!;
-  const normal = conditionedTeam(kanbu, { [fuchino.id]: 0 }).batters.find((b) => b.id === fuchino.id)!;
-  const cold = conditionedTeam(kanbu, { [fuchino.id]: -1 }).batters.find((b) => b.id === fuchino.id)!;
+test('限界突破した打者のミート・パワーは試合前の調子計算でも150を保つ', () => {
+  const base = teams[0];
+  const fuchino = { ...base.batters[0], limitBreak: true, meet: 150, power: 150 };
+  const kyoto = { ...base, batters: [fuchino, ...base.batters.slice(1)] };
+  const normal = conditionedTeam(kyoto, { [fuchino.id]: 0 }).batters.find((b) => b.id === fuchino.id)!;
+  const cold = conditionedTeam(kyoto, { [fuchino.id]: -1 }).batters.find((b) => b.id === fuchino.id)!;
   assert.equal(normal.meet, 150);
   assert.equal(normal.power, 150);
   assert.equal(cold.meet, 140);

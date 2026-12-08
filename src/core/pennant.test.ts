@@ -99,7 +99,8 @@ test('出場した試合数は、打席に立った野手・登板した投手�
   assert.equal(pennant.pitching[p].outs, 18);
 });
 
-test('1シーズン：同じリーグの5球団と25試合ずつ、交流戦で他リーグの6球団と3試合ずつ、計143試合', () => {
+test('1シーズン：1リーグ6球団で、ほかの5球団と6試合ずつ、計30試合', () => {
+  assert.equal(SEASON_GAMES, 30);
   let p: Pennant = emptyPennant();
   const mine = teams[0];
   let random = 1;
@@ -108,7 +109,7 @@ test('1シーズン：同じリーグの5球団と25試合ずつ、交流戦で�
     assert.equal(isInterleague(day), day >= INTERLEAGUE.from && day < INTERLEAGUE.from + INTERLEAGUE.days);
     const other = nextOpponent(p, teams, mine);
     const games: [TeamData, TeamData][] = [[mine, other], ...pairOthers(p, teams, [mine.id, other.id], rand)];
-    assert.equal(games.length, 6, '12球団がみな1試合ずつ');
+    assert.equal(games.length, 3, '6球団がみな1試合ずつ');
     for (const [a, h] of games) p = addGame(p, finished(a, h, 1, 0));
     p = { ...p, day: p.day + 1 };
   }
@@ -117,16 +118,14 @@ test('1シーズン：同じリーグの5球団と25試合ずつ、交流戦で�
     for (const b of teams) {
       if (a === b) continue;
       const n = p.meetings[[a.id, b.id].sort().join('|')] ?? 0;
-      assert.equal(n, a.league === b.league ? 25 : 3, `${a.shortName}-${b.shortName}`);
+      assert.equal(n, 6, `${a.shortName}-${b.shortName}`);
     }
   }
 });
 
-test('順位表はリーグごとに出せる', () => {
-  const b = teams.filter((t) => t.league === teams[11].league);
-  assert.equal(b.length, 6);
-  assert.ok(!b.includes(teams[0]));
-  assert.equal(standings(emptyPennant(), b).length, 6);
+test('順位表は6球団をまとめて出す', () => {
+  assert.equal(new Set(teams.map((t) => t.league)).size, 1);
+  assert.equal(standings(emptyPennant(), teams).length, 6);
 });
 
 test('古い保存で、抹消されてから公示で戻った1軍の選手も、teams.json の1軍から外したら抹消する', () => {
@@ -144,15 +143,16 @@ test('古い保存で、抹消されてから公示で戻った1軍の選手も�
   assert.ok(active.includes(up.id) && !active.includes(out.id));
 });
 
-test('保存済みの登録で有馬が2軍にいても、健康なら寛ブの1軍へ戻す', () => {
-  const kanbu = teams.find((t) => t.id === 'kanbu')!;
-  const arima = kanbu.batters.find((b) => b.id === 'hnz-04')!;
-  const reg = initialRegistration(kanbu);
-  reg.active = reg.active.filter((id) => id !== arima.id);
-  reg.removedOn[arima.id] = 3;
-  const p = { ...emptyPennant(), day: 5, registrations: { [kanbu.id]: reg } };
-  const synced = syncRosters(p, [kanbu]);
-  assert.ok(synced.registrations[kanbu.id].active.includes(arima.id));
-  assert.equal(synced.registrations[kanbu.id].active.length, reg.active.length + 1);
-  assert.ok(!(arima.id in synced.registrations[kanbu.id].removedOn));
+test('保存済みの登録で主力が2軍にいても、健康なら1軍へ戻す', () => {
+  const base = teams[0];
+  const star = { ...base.batters[0], limitBreak: true, meet: 150, power: 150 };
+  const kyoto = { ...base, batters: [star, ...base.batters.slice(1)] };
+  const reg = initialRegistration(kyoto);
+  reg.active = reg.active.filter((id) => id !== star.id);
+  reg.removedOn[star.id] = 3;
+  const p = { ...emptyPennant(), day: 5, registrations: { [kyoto.id]: reg } };
+  const synced = syncRosters(p, [kyoto]);
+  assert.ok(synced.registrations[kyoto.id].active.includes(star.id));
+  assert.equal(synced.registrations[kyoto.id].active.length, reg.active.length + 1);
+  assert.ok(!(star.id in synced.registrations[kyoto.id].removedOn));
 });

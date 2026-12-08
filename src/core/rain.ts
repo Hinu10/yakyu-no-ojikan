@@ -14,8 +14,12 @@ export function rainedOut(p: Pennant, teams: TeamData[], home: string, random: (
   return random() < RAIN_CHANCE;
 }
 
-/** どこかの球団が規定の試合数を終え、残りは振替試合だけの期間か。 */
-export const makeupPeriod = (p: Pennant, teams: TeamData[]) => teams.some((t) => gamesPlayed(p.teams[t.id] ?? emptyRecord()) >= SEASON_GAMES);
+/**
+ * 残りは振替試合だけの期間か：どこかの球団が規定の試合数を終えたか、確定日程の日をすべて過ぎた
+ * （屋外の球場が多いと、全球団が中止を抱えたまま日程の最後の日を迎えることがある）。
+ */
+export const makeupPeriod = (p: Pennant, teams: TeamData[]) =>
+  (p.scheduleVersion === 2 && p.day >= SEASON_GAMES) || teams.some((t) => gamesPlayed(p.teams[t.id] ?? emptyRecord()) >= SEASON_GAMES);
 
 /** 中止になった試合（先攻・後攻）を振替に残す。 */
 export const postpone = (p: Pennant, away: string, home: string): Pennant => ({ ...p, postponed: [...(p.postponed ?? []), [away, home]] });

@@ -6,8 +6,8 @@ import { Rng } from './rng.ts';
 import { parseTeams, type Pitcher } from './teams.ts';
 import { PITCH_TYPES } from './types.ts';
 
-const [maikai] = parseTeams(raw);
-const ace = maikai.pitchers[0];
+const [aobane] = parseTeams(raw);
+const ace = aobane.pitchers[0];
 const withControl = (control: number): Pitcher => ({ ...ace, control });
 
 test('ゾーンにかかればストライク、外れればボール', () => {

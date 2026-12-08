@@ -1,7 +1,7 @@
 // 今季（2027）のペナントを、全球団がおよそ N 試合を終えたところまで自動で進め、ゲームの保存データの形で書き出す。
 //   node scripts/pennant.ts 100        （node_modules/.vite-pennant.json に書き出す。1分ほどかかる）
 //   node scripts/pennant.ts 100 7 out.json   （乱数の種と書き出し先を指定）
-// 書き出したものを、ブラウザの localStorage の baseball-simulation.pennant.2027 に入れると、ゲームはその続きから始まる。
+// 書き出したものを、ブラウザの localStorage の yakyu-no-ojikan.pennant.2027 に入れると、ゲームはその続きから始まる。
 import { writeFileSync } from 'node:fs';
 import raw from '../src/data/teams.json' with { type: 'json' };
 import { playSeason } from '../src/core/history.ts';

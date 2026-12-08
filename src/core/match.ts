@@ -157,7 +157,7 @@ export class Match {
   /** 試合をする球場（ホームの球団の本拠地）。 */
   readonly park: Park;
   readonly humanTeam: TeamIndex;
-  readonly difficulty: Difficulty;
+  difficulty: Difficulty;
   phase: Phase = 'pre-pitch';
   phaseTime = 0;
   /** 本塁打の後、打者と走者がダイヤモンドを回る場面（結果を出しているあいだだけ）。時刻は phaseTime。J でとばせる。 */
@@ -667,6 +667,13 @@ export class Match {
     this.aiDelay = this.state.mode === 'auto' ? AI_PITCH_DELAY.auto : AI_PITCH_DELAY.normal;
   }
 
+  /** 投球前にコースとプレート上の立ち位置を設定する。 */
+  setPitchPlacement(aim: PlatePoint, shift = this.pitcherShift) {
+    if (!this.humanPitching || this.phase !== 'pre-pitch') return;
+    this.aim = { x: clamp(aim.x, -PITCH_AIM_RANGE.x, PITCH_AIM_RANGE.x), y: clamp(aim.y, PITCH_AIM_RANGE.yMin, PITCH_AIM_RANGE.yMax) };
+    this.pitcherShift = clamp(shift, -PITCHER_SHIFT_RANGE, PITCHER_SHIFT_RANGE);
+  }
+
   private moveCursor(c: PlatePoint, input: PlayInput, dt: number, range = AIM_RANGE) {
     c.x = clamp(c.x + input.move.x * CURSOR_SPEED * dt, -range.x, range.x);
     c.y = clamp(c.y + input.move.y * CURSOR_SPEED * dt, range.yMin, range.yMax);
@@ -843,7 +850,7 @@ export class Match {
         if (this.clock <= this.ibbArmedUntil) this.walkIntentionally();
         else {
           this.ibbArmedUntil = this.clock + IBB_CONFIRM_TIME;
-          this.notice = { text: 'もう一度 K で申告敬遠', clock: this.clock };
+          this.notice = { text: 'もう一度選ぶと申告敬遠', clock: this.clock };
         }
       }
       return;

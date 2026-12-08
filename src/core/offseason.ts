@@ -1,4 +1,4 @@
-// オフシーズン：シーズンの成績をもとに、翌年の名簿を作る。2025年の名簿（core/seasons.ts）で手で行ったことを毎年自動で起こす。
+// シーズンの成績と登録状況から翌年の名簿を作る。
 // 1. 引退：出番の少なかった1軍の控えと、2軍のベテランの一部が抜ける
 // 2. 外国人：成績の振るわなかった外国人選手は退団し、各球団は新しい外国人選手と契約する
 // 3. FA：1軍で8年（海外は9年）過ごした選手が権利を行使する。残留・移籍・海外があり、ランクA・Bの選手が移ると補償がある
@@ -47,11 +47,11 @@ export interface OffseasonMove {
 export const DRAFT = { picks: 6, development: 3 };
 /** 戦力外になる2軍・育成の選手の最少の数（ふだんはオフの前の人数に戻るまで）。NPB は1球団6〜8人くらい。 */
 export const MIN_RELEASES = 6;
-/** 各球団が戦力外後に残す人数の目安（支配下60人台＋育成）。2026年の初期名簿は約54人なので、毎年少しずつ増えてここへ近づく。 */
+/** 各球団が戦力外後に残す人数の目安（支配下60人台＋育成）。初期名簿は約60人なので、毎年少しずつ増えてここへ近づく。 */
 export const ROSTER_TARGET = { registered: 66, development: 15 };
 export const ROSTER_BASELINE = ROSTER_TARGET.registered + ROSTER_TARGET.development;
-/** NPBの2025年進路調査に合わせた、12球団合計の再契約人数（支配下・育成）。 */
-export const RELEASE_SIGNINGS = { registered: 10, development: 48 };
+/** 6球団合計の再契約人数（支配下・育成）。NPBの2025年進路調査の12球団合計（10人・48人）の半分。 */
+export const RELEASE_SIGNINGS = { registered: 5, development: 24 };
 /** FA 権を取るのに要る1軍の年数（国内・海外）と、権利を使った選手が次の権利を取るまでの年数。 */
 export const FA_YEARS = { domestic: 8, overseas: 9, again: 4 };
 /** FA 権を持つ選手が宣言する確率（活躍した選手・ほかの選手）。 */
@@ -304,7 +304,7 @@ function neededPosition(t: TeamData): LineupPosition {
 }
 
 /**
- * ウェーバーの順番：下位の球団から、交流戦で負け越したリーグを先に、両リーグ交互に並べる。
+ * ウェーバーの順番：下位の球団から並べる（2リーグなら、交流戦で負け越したリーグを先に両リーグ交互）。
  * 2位・4位…はこの順、3位・5位…は逆順（逆ウェーバー）。
  */
 export function waiverOrder(p: Pennant, teams: TeamData[]): string[] {
@@ -513,7 +513,7 @@ export function runOffseason(teams: TeamData[], p: Pennant, year: number, random
       if (!options.length) break;
       const chosen = options[Math.floor(random() * Math.min(5, options.length))];
       const destinations = next
-        .filter((t) => t.id !== chosen.from && t.id !== 'kanbu')
+        .filter((t) => t.id !== chosen.from)
         .map((t) => ({ team: t, score: signingsByTeam.get(t.id)! + random() * 3 }))
         .sort((a, b) => a.score - b.score);
       const dest = destinations[0].team;

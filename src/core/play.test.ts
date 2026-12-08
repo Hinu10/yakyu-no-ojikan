@@ -116,7 +116,7 @@ test('外野の間を抜ける打球で走者が進塁し、二塁走者は生�
 });
 
 test('外野前ヒットで一塁走者は少なくとも二塁へ、打者は一塁へ', () => {
-  const { result, state } = play({ speed: 38, launch: 12, spray: 14, bases: [1] });
+  const { result, state } = play({ speed: 41, launch: 11, spray: 29, bases: [1] });
   const runner = state.bases[1]!;
   assert.equal(result.outs.length, 0, result.text);
   assert.ok(result.bases.includes(currentBatter(state).id), result.text);
@@ -218,6 +218,20 @@ test('外野から本塁への90mの遠投は適切な時間をかけ、手前�
     sim.events.length = 0;
   }
   assert.equal(bounced, 1);
+});
+
+test('手動守備で塁を直接選ぶと入力中の方向キーより優先する', () => {
+  const { sim } = start({ speed: 20, launch: -8, spray: 0, bases: [1], humanDefense: true });
+  const center = sim.fielders.findIndex((f) => f.position === 'CF');
+  const fielder = sim.fielders[center];
+  fielder.pos = v3(0, 0, 75);
+  fielder.hasBall = true;
+  fielder.holdTimer = 0;
+  sim.ballMode = 'held';
+  sim.holder = center;
+  sim.controlled = center;
+  sim.tick(1 / 60, { ...NO_INPUT, move: { x: 1, y: 0 }, throwBase: 2 });
+  assert.equal(sim.throw?.base, 2);
 });
 
 test('平凡なゴロでも失策はごく稀に起こり、失策で生きても安打にならない', () => {
@@ -440,7 +454,7 @@ function throwChoice(outs: number, bases: (1 | 2 | 3)[], place: Record<number, [
 
 test('送球先はアウトカウントで変わる：0・1アウトは本塁で失点を防ぎ、2アウトは確実な一塁で終わらせる', () => {
   // 三塁走者が本塁へ（本塁はぎりぎり）、打者走者は一塁まで遠い。
-  const home = { 3: [3.7, 4] as [number, number] };
+  const home = { 3: [3.55, 4] as [number, number] };
   assert.deepEqual(throwChoice(0, [3], home, 0.55), { kind: 'throw', base: 4 });
   assert.deepEqual(throwChoice(1, [3], home, 0.55), { kind: 'throw', base: 4 });
   assert.deepEqual(throwChoice(2, [3], home, 0.55), { kind: 'throw', base: 1 });

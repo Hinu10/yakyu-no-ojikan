@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { inkOn, type TeamColors } from '../core/teams.ts';
 import type { TeamIndex } from '../core/gameState.ts';
+import { detail } from './detail.ts';
 
 export interface Seat {
   x: number;
@@ -93,29 +94,29 @@ const STYLES = [0, 1, 2];
 const POSE_GLSL = /* glsl */ `
 attribute vec4 aMove; // 跳ねる大きさ・速さ・ずれ、立ち上がるか
 attribute vec4 aAct; // 応援するチーム（-1 / 0 / 1）、ふだんの腕の角度、しぐさ、タオルを掲げているか
-attribute vec2 aLook; // ふだん見ている方向、きょろきょろする速さ
+attribute float aLook; // ふだん見ている方向
 attribute vec2 aShow; // 長い髪・帽子があるか
-attribute float aField; // 外野の応援席
 uniform float uTime;
 uniform vec2 uEx;
-uniform float uBatting;
 mat3 crowdRot;
 float crowdLift;
 mat3 crowdRotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 mat3 crowdRotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 crowdRotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
 void crowdPose() {
-  vec2 ex = min(uEx, 1.0);
-  float fan = aAct.x;
-  float attackStand = aField * (1.0 - step(0.5, abs(fan - uBatting)));
-  // 攻撃中のチームのファンは大きく、特にファンでない人は少し、相手のファンはほとんど沸かない。
-  float e = fan < -0.5 ? max(ex.x, ex.y) * 0.45 : (fan < 0.5 ? ex.x + ex.y * 0.1 : ex.y + ex.x * 0.1);
-  e = min(max(e, attackStand * 0.55), 1.0);
-  crowdLift = e * (aMove.x * max(0.0, sin(uTime * aMove.y + aMove.z)) + 0.22 * aMove.w) + attackStand * 0.38;
+  float e = 0.0;
+  crowdLift = 0.0;
+  if (max(uEx.x, uEx.y) > 0.0) {
+    vec2 ex = min(uEx, 1.0);
+    float fan = aAct.x;
+    // 沸いているチームの応援席が大きく反応する。
+    e = min(1.0, fan < -0.5 ? max(ex.x, ex.y) * 0.45 : (fan < 0.5 ? ex.x + ex.y * 0.1 : ex.y + ex.x * 0.1));
+    crowdLift = e * (aMove.x * max(0.0, sin(uTime * aMove.y + aMove.z)) + 0.22 * aMove.w);
+  }
   crowdRot = mat3(1.0);
 #if CROWD_PART == 1
-  // 首：ゆっくりきょろきょろする。沸いているときはグラウンドのほうを向く。
-  crowdRot = crowdRotY((aLook.x + 0.25 * sin(uTime * aLook.y + aMove.z)) * (1.0 - e));
+  // 沸いているときはグラウンドのほうを向く。
+  crowdRot = crowdRotY(aLook * (1.0 - e));
 #elif CROWD_PART == 2
   // 腕：a は前へ振り上げる角度（0 で真下、-π で真上）、spread は外へ開く大きさ。
   float a = aAct.y;
@@ -167,14 +168,10 @@ export class Crowd {
   private readonly act: THREE.InstancedBufferAttribute;
   private readonly lookAttr: THREE.InstancedBufferAttribute;
   private readonly show: THREE.InstancedBufferAttribute;
-  private readonly field: THREE.InstancedBufferAttribute;
-  private readonly uniforms = { uTime: { value: 0 }, uEx: { value: new THREE.Vector2() }, uBatting: { value: -2 } };
-  private battingTeam: TeamIndex | null = null;
+  private readonly uniforms = { uTime: { value: 0 }, uEx: { value: new THREE.Vector2() } };
   private readonly away: Uint8Array;
   private readonly flags: { pole: THREE.Group; cloth: THREE.Mesh; team: TeamIndex; phase: number }[] = [];
   private readonly excitement: [number, number] = [0, 0];
-  /** 試合の盛り上がり（core/tension.ts）による、攻撃中のチームのファンのふだんの沸き方。安打などの excitement と大きいほうを使う。 */
-  private readonly tension: [number, number] = [0, 0];
   /** ラッキーセブンのジェット風船（飛んでいるあいだだけ）。 */
   private balloons: Balloons | null = null;
   /** 名前入りタオル。打席の選手が代わるたびに、その選手のファンが掲げる。 */
@@ -183,6 +180,11 @@ export class Crowd {
   private readonly towelMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   private towelKey = '';
   private teamColors: [TeamColors, TeamColors] | null = null;
+
+  /** いま観客が応援している2チーム（[ビジター, ホーム]）。試合がなければ null。 */
+  get teams(): [TeamColors, TeamColors] | null {
+    return this.teamColors;
+  }
   private time = 0;
   /** 観客の明るさ（1 = ふつう）。暗い球場では下げて、シルエットだけ見せる。 */
   private brightness = 1;
@@ -192,9 +194,8 @@ export class Crowd {
     const n = seats.length;
     this.move = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
     this.act = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
-    this.lookAttr = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+    this.lookAttr = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     this.show = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
-    this.field = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     this.away = new Uint8Array(n);
     const rigOf = (kind: PartKind) => {
       let rig = this.rigs.find((r) => r.kind === kind);
@@ -206,7 +207,6 @@ export class Crowd {
       geo.setAttribute('aAct', this.act);
       geo.setAttribute('aLook', this.lookAttr);
       geo.setAttribute('aShow', this.show);
-      geo.setAttribute('aField', this.field);
       // 置き方はまとまりで共有するので、自前の行列は持たない（数を 0 で作ってから差しかえる）。
       const mesh = new THREE.InstancedMesh(geo, this.material(kind, optional), 0);
       mesh.instanceMatrix = rigOf(kind).matrix;
@@ -214,28 +214,32 @@ export class Crowd {
       return mesh;
     };
     // 部品の形は、胴は座面、頭は頭の中心、腕は肩を原点にして作り、同じまとまりの部品は同じ行列で置く。
-    // 数万人を描くので、どの部品も面の数は少なめにする。
+    // 数万人を描くので、どの部品も面の数は少なめにする。軽量表示（スマホ）ではさらに減らし、
+    // 遠くでは見えない胸のライン・手・長い髪は描かない（数は同じにして、色の塗り分けはそのまま使う）。
+    const low = detail.low;
+    const seg = low ? 5 : 8;
     const ellipse = (geo: THREE.BufferGeometry) => geo.scale(1, 1, TORSO.depth);
     const midY = TORSO.bottom + TORSO.h / 2;
-    this.body = instanced(ellipse(new THREE.CylinderGeometry(TORSO.top, TORSO.waist, TORSO.h, 8).translate(0, midY, 0)), 'torso');
+    this.body = instanced(ellipse(new THREE.CylinderGeometry(TORSO.top, TORSO.waist, TORSO.h, seg, 1, low).translate(0, midY, 0)), 'torso');
     // 肩と胸のラインは胴より少しだけ大きくして、胴の表面に重ねる。
-    this.yoke = instanced(ellipse(new THREE.CylinderGeometry(TORSO.top + 0.012, TORSO.top - 0.003, 0.17, 8, 1, true).translate(0, TORSO.bottom + TORSO.h - 0.085, 0)), 'torso');
+    this.yoke = instanced(ellipse(new THREE.CylinderGeometry(TORSO.top + 0.012, TORSO.top - 0.003, 0.17, seg, 1, true).translate(0, TORSO.bottom + TORSO.h - 0.085, 0)), 'torso');
     const stripeR = (TORSO.top + TORSO.waist) / 2 + 0.012;
-    this.stripe = instanced(ellipse(new THREE.CylinderGeometry(stripeR, stripeR - 0.003, 0.06, 8, 1, true).translate(0, midY + 0.02, 0)), 'torso');
+    this.stripe = instanced(ellipse(new THREE.CylinderGeometry(stripeR, stripeR - 0.003, 0.06, seg, 1, true).translate(0, midY + 0.02, 0)), 'torso');
     // 頭は少し縦長に、首をつける。
-    const skull = new THREE.IcosahedronGeometry(HEAD_R, 1).scale(0.95, 1.1, 1);
+    const skull = new THREE.IcosahedronGeometry(HEAD_R, low ? 0 : 1).scale(0.95, 1.1, 1);
     const neck = new THREE.CylinderGeometry(0.06, 0.07, 0.14, 5, 1, true).translate(0, -HEAD_R - 0.03, 0);
-    this.head = instanced(mergeGeometries(skull, neck), 'head');
+    this.head = instanced(low ? skull : mergeGeometries(skull, neck), 'head');
     // 髪：頭のてっぺんと後ろを覆う。長い髪は後ろに垂らす。
-    this.hair = instanced(new THREE.SphereGeometry(HEAD_R * 1.07, 9, 4, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.95, 1.1, 1).translate(0, 0.01, -0.012), 'head');
+    this.hair = instanced(new THREE.SphereGeometry(HEAD_R * 1.07, low ? 6 : 9, low ? 2 : 4, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.95, 1.1, 1).translate(0, 0.01, -0.012), 'head');
     this.longHair = instanced(new THREE.SphereGeometry(HEAD_R * 1.1, 6, 5, Math.PI, Math.PI, 0, Math.PI * 0.85).scale(0.98, 1.25, 1).translate(0, -0.02, -0.015), 'head', 'long');
-    const capGeo = new THREE.SphereGeometry(HEAD_R * 1.12, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.03, 0);
+    const capGeo = new THREE.SphereGeometry(HEAD_R * 1.12, low ? 6 : 9, low ? 2 : 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.03, 0);
     const brim = new THREE.BoxGeometry(0.2, 0.025, 0.13).translate(0, 0.04, HEAD_R * 0.95);
-    this.cap = instanced(mergeGeometries(capGeo, brim), 'head', 'cap');
-    const armGeo = () => new THREE.CylinderGeometry(0.065, 0.055, ARM_LEN, 5, 1, true).translate(0, -ARM_LEN / 2, 0);
+    this.cap = instanced(low ? capGeo : mergeGeometries(capGeo, brim), 'head', 'cap');
+    const armGeo = () => new THREE.CylinderGeometry(0.065, 0.055, ARM_LEN, low ? 3 : 5, 1, true).translate(0, -ARM_LEN / 2, 0);
     const handGeo = () => new THREE.IcosahedronGeometry(0.065, 0).translate(0, -ARM_LEN - 0.03, 0);
     this.arms = [instanced(armGeo(), 'armL'), instanced(armGeo(), 'armR')];
     this.hands = [instanced(handGeo(), 'armL'), instanced(handGeo(), 'armR')];
+    if (low) for (const m of [this.stripe, this.longHair, ...this.hands]) m.visible = false;
     this.fan = new Int8Array(n);
     this.size = new Float32Array(n);
     this.width = new Float32Array(n);
@@ -244,13 +248,11 @@ export class Crowd {
     this.turn = new Float32Array(n);
     this.all = [this.body, this.yoke, this.stripe, this.head, this.hair, this.longHair, this.cap, ...this.arms, ...this.hands];
     const show = this.show.array as Float32Array;
-    const field = this.field.array as Float32Array;
     const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
     const move = this.move.array as Float32Array;
     const act = this.act.array as Float32Array;
     const look = this.lookAttr.array as Float32Array;
-    seats.forEach((seat, i) => {
-      field[i] = seat.outfield ? 1 : 0;
+    seats.forEach((_, i) => {
       // 子どもが少し混ざる。大人も背丈・肩幅がばらばら。
       const child = Math.random() < 0.06;
       this.size[i] = child ? 0.68 + Math.random() * 0.1 : 0.9 + Math.random() * 0.17;
@@ -266,9 +268,8 @@ export class Crowd {
       act[i * 4 + 1] = -0.12 - Math.random() * 0.3;
       const r = Math.random();
       act[i * 4 + 2] = r < 0.55 ? STYLES[0] : r < 0.85 ? STYLES[1] : STYLES[2];
-      // たいていはグラウンドを見ていて、ときどき隣の人と話す。
-      look[i * 2] = Math.random() < 0.12 ? (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.3;
-      look[i * 2 + 1] = 0.15 + Math.random() * 0.35;
+      // グラウンドや隣の席へ、少しずつ違う方向を向く。
+      look[i] = Math.random() < 0.12 ? (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.3;
       show[i * 2] = !child && Math.random() < 0.3 ? 1 : 0;
       const skin = colorOf(pick(SKIN));
       this.head.setColorAt(i, skin);
@@ -347,7 +348,9 @@ export class Crowd {
    */
   setTeams(teams: [TeamColors, TeamColors] | null) {
     this.teamColors = teams;
-    this.setBattingTeam(null);
+    this.excitement.fill(0);
+    this.balloons?.dispose(this.group);
+    this.balloons = null;
     this.setBatter(null);
     const color = new THREE.Color();
     // 同じ色の服でも、色あせや光の当たり方で少しずつ違って見えるようにする。
@@ -434,16 +437,14 @@ export class Crowd {
     for (const rig of this.rigs) rig.matrix.needsUpdate = true;
   }
 
-  /** 攻撃中の球団を外野応援席に伝える。 */
-  setBattingTeam(team: TeamIndex | null) {
-    this.battingTeam = team;
-    this.uniforms.uBatting.value = team ?? -2;
+  get cheering(): boolean {
+    return this.excitement[0] > 0 || this.excitement[1] > 0;
   }
 
   /** その人がどれだけ沸いているか（0〜1）。POSE_GLSL と同じ計算。 */
   private heat(i: number): number {
-    const ex0 = Math.min(1, this.ex(0));
-    const ex1 = Math.min(1, this.ex(1));
+    const ex0 = Math.min(1, this.excitement[0]);
+    const ex1 = Math.min(1, this.excitement[1]);
     const fan = this.fan[i];
     if (fan < 0) return Math.max(ex0, ex1) * 0.45;
     return Math.min(1, fan === 0 ? ex0 + ex1 * 0.1 : ex1 + ex0 * 0.1);
@@ -451,6 +452,7 @@ export class Crowd {
 
   /** 沸いて立ち上がり、跳ねる高さ。POSE_GLSL と同じ計算。 */
   private lift(i: number, e: number): number {
+    if (!e) return 0;
     const move = this.move.array as Float32Array;
     return e * (move[i * 4] * Math.max(0, Math.sin(this.time * move[i * 4 + 1] + move[i * 4 + 2])) + 0.22 * move[i * 4 + 3]);
   }
@@ -502,7 +504,7 @@ export class Crowd {
       const i = t.seat;
       const s = this.seats[i];
       const e = Math.min(1, this.heat(i));
-      const bob = Math.sin(this.time * 3 + t.phase);
+      const bob = e > 0 ? e * Math.sin(this.time * 3 + t.phase) : 0;
       const k = this.size[i] * SCALE;
       t.mesh.position.set(s.x + this.dx[i], s.y + this.lift(i, e) + (SHOULDER.y + ARM_LEN + 0.1 + 0.03 * bob) * k, s.z + this.dz[i]);
       t.mesh.rotation.z = bob * (0.05 + 0.25 * e);
@@ -512,16 +514,6 @@ export class Crowd {
   /** 沸かせる。strength は 0.5（安打）〜 1.2（本塁打）くらい。team は攻撃中のチーム。 */
   cheer(strength: number, team: TeamIndex) {
     this.excitement[team] = Math.max(this.excitement[team], Math.min(1.3, strength));
-  }
-
-  /** 盛り上がり（0〜1）を伝える。team は攻撃中のチーム（相手のファンは落ち着く）。 */
-  setTension(team: TeamIndex, level: number) {
-    this.tension[team] = TENSION_SHARE * level;
-    this.tension[team === 0 ? 1 : 0] = 0;
-  }
-
-  private ex(team: TeamIndex) {
-    return Math.max(this.excitement[team], this.tension[team]);
   }
 
   /** ラッキーセブン：team のファンの席から、チームカラーのジェット風船を一斉に飛ばす。 */
@@ -535,27 +527,27 @@ export class Crowd {
   }
 
   update(dt: number) {
-    this.time += dt;
-    for (const t of [0, 1] as const) this.excitement[t] = Math.max(0, this.excitement[t] - dt * 0.4);
+    if (dt <= 0) return;
     if (this.balloons && !this.balloons.update(dt)) {
       this.balloons.dispose(this.group);
       this.balloons = null;
     }
-    // 旗はいつも少しなびき、沸いているチームの旗は大きく振る。
+    const previous = this.uniforms.uEx.value;
+    if (!this.cheering && previous.x === 0 && previous.y === 0) return;
+    if (this.cheering) this.time += dt;
+    for (const team of [0, 1] as const) this.excitement[team] = Math.max(0, this.excitement[team] - dt * 0.4);
+    // 歓声が収まったフレームで静止姿勢に戻す。
     for (const f of this.flags) {
-      const e = Math.min(1, this.ex(f.team));
-      const active = this.battingTeam === f.team;
-      f.cloth.rotation.y = Math.sin(this.time * (active ? 3.5 : 2) + f.phase) * (active ? 0.55 : 0.12);
-      f.pole.rotation.z = Math.sin(this.time * (active ? 5 : 6) + f.phase) * (active ? 0.28 : 0.18 * e);
+      const e = Math.min(1, this.excitement[f.team]);
+      f.cloth.rotation.y = e > 0 ? Math.sin(this.time * 3.5 + f.phase) * 0.55 * e : 0;
+      f.pole.rotation.z = e > 0 ? Math.sin(this.time * 5 + f.phase) * 0.28 * e : 0;
     }
     this.placeTowels();
     this.uniforms.uTime.value = this.time;
-    this.uniforms.uEx.value.set(this.ex(0), this.ex(1));
+    previous.set(...this.excitement);
   }
 }
 
-/** 盛り上がり 1 のときの沸き方（本塁打の 1.2 に対して）。 */
-const TENSION_SHARE = 0.6;
 /** ジェット風船：飛ばす数の上限、飛ぶ時間（秒）、上がる速さ（m/s）。 */
 const BALLOONS = 1100;
 const BALLOON_LIFE = 6.5;

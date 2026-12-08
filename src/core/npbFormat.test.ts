@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
 import { playAllStar } from './allStar.ts';
 import { seasonAwards, sawamuraPoints } from './awards.ts';
-import { farmDay, miniStandings, playPreseason, PRESEASON_GAMES } from './farm.ts';
+import { farmDay, playPreseason, PRESEASON_GAMES } from './farm.ts';
 import { createGameState, emptyPitchingLine, onBasePct, score } from './gameState.ts';
 import { Match } from './match.ts';
 import { estimateService, runOffseason, waiverOrder, FA_YEARS } from './offseason.ts';
-import { addGame, calendarDay, emptyPennant, emptyRecord, interleagueStandings, leagues, magicNumber, SEASON_GAMES, standings, titleRaces, type Pennant } from './pennant.ts';
+import { addGame, ALL_STAR, calendarDay, emptyPennant, emptyRecord, leagues, magicNumber, SEASON_GAMES, standings, titleRaces, type Pennant } from './pennant.ts';
 import { DEADLINE_GAME_DAY } from './registration.ts';
 import { Rng } from './rng.ts';
 import { endHalfInning, substitute } from './rules.ts';
@@ -15,7 +15,7 @@ import { allBatters, allPitchers, parseTeams } from './teams.ts';
 import { applyTransfers, midseasonMoves } from './transfers.ts';
 
 const teams = parseTeams(raw);
-const [cosmo, gaia] = leagues(teams);
+const [league] = leagues(teams);
 const rng = (seed: number) => {
   const r = new Rng(seed);
   return () => r.next();
@@ -92,7 +92,7 @@ test('出塁率は犠飛を分母に入れる', () => {
 });
 
 test('順位：勝率と勝利数が並べば対戦成績、それも並べば前年の順位', () => {
-  const six = cosmo.teams;
+  const six = league.teams;
   const rec = { ...emptyRecord(), w: 70, l: 70, t: 3 };
   const p: Pennant = { ...emptyPennant(), teams: Object.fromEntries(six.map((t) => [t.id, rec])), headToHead: { [`${six[3].id}|${six[0].id}`]: 14, [`${six[0].id}|${six[3].id}`]: 11 }, prevRank: { [six[5].id]: 1 } };
   const order = standings(p, six).map((r) => r.team.id);
@@ -102,29 +102,28 @@ test('順位：勝率と勝利数が並べば対戦成績、それも並べば�
 });
 
 test('マジック：首位が残りで何勝すれば決まるか', () => {
-  const six = cosmo.teams;
-  const base = Object.fromEntries(six.map((t) => [t.id, { ...emptyRecord(), w: 60, l: 80 }]));
-  const near: Pennant = { ...emptyPennant(), teams: { ...base, [six[0].id]: { ...emptyRecord(), w: 100, l: 40 } } };
+  const six = league.teams;
+  const base = Object.fromEntries(six.map((t) => [t.id, { ...emptyRecord(), w: 10, l: 14 }]));
+  const near: Pennant = { ...emptyPennant(), teams: { ...base, [six[0].id]: { ...emptyRecord(), w: 20, l: 4 } } };
   const m = magicNumber(near, six)!;
   assert.equal(m.team.id, six[0].id);
-  assert.equal(m.magic, 0, '2位が全勝しても63勝なので、もう決まっている');
-  const close: Pennant = { ...emptyPennant(), teams: { ...base, [six[0].id]: { ...emptyRecord(), w: 61, l: 79 } } };
+  assert.equal(m.magic, 0, '2位が全勝しても16勝なので、もう決まっている');
+  const close: Pennant = { ...emptyPennant(), teams: { ...base, [six[0].id]: { ...emptyRecord(), w: 11, l: 13 } } };
   const n = magicNumber(close, six)!;
-  assert.ok(n.magic > 0 && n.magic <= SEASON_GAMES - 140);
+  assert.ok(n.magic > 0 && n.magic <= SEASON_GAMES - 24);
 });
 
-test('交流戦の成績が別に残り、順位がつく', () => {
-  const m = new Match({ away: cosmo.teams[0], home: gaia.teams[0], innings: 9, mode: 'auto', seed: 3 });
+test('1リーグ6球団なので、どの試合も交流戦にはならない', () => {
+  assert.equal(leagues(teams).length, 1);
+  assert.equal(league.teams.length, 6);
+  const m = new Match({ away: league.teams[0], home: league.teams[3], innings: 9, mode: 'auto', seed: 3 });
   m.skipToEnd();
   const p = addGame(emptyPennant(), m.state);
-  assert.equal(Object.keys(p.interleague!).length, 2);
-  const rows = interleagueStandings(p, teams);
-  assert.equal(rows.length, 12);
-  assert.ok(rows[0].record.outsFor > 0 || rows[0].record.t > 0);
+  assert.equal(p.interleague, undefined);
 });
 
 test('オールスターの中断の分だけ暦が進む', () => {
-  assert.equal(calendarDay(100) - calendarDay(99), 5);
+  assert.equal(calendarDay(ALL_STAR.afterDay) - calendarDay(ALL_STAR.afterDay - 1), 1 + ALL_STAR.breakDays);
   assert.ok(calendarDay(DEADLINE_GAME_DAY) <= 125, '7月31日まで');
 });
 
@@ -150,15 +149,6 @@ test('2軍の試合は2軍と控えの選手で行い、1軍の成績に足さ�
   assert.ok(hits / ab > 0.15 && hits / ab < 0.35, `打率 ${hits / ab}`);
 });
 
-test('寛ブの2軍はリーグの上位に入る', () => {
-  const gaiaTeams = gaia.teams;
-  const r = rng(6);
-  let farm = farmDay(undefined, teams, {}, 0, r);
-  for (let d = 1; d < 143; d++) farm = farmDay(farm, teams, {}, d, r);
-  const order = miniStandings(farm, gaiaTeams).map((x) => x.team.id);
-  assert.ok(order.indexOf('kanbu') <= 1, order.join());
-});
-
 test('オープン戦は全球団が同じ数だけ戦う', () => {
   const m = playPreseason(teams, rng(5));
   for (const t of teams) {
@@ -167,10 +157,11 @@ test('オープン戦は全球団が同じ数だけ戦う', () => {
   }
 });
 
-test('オールスター：両リーグの選抜で2試合。シーズンの成績は変わらない', () => {
+test('オールスター：東軍・西軍の選抜で2試合。シーズンの成績は変わらない', () => {
   const p = emptyPennant();
   const r = playAllStar(p, teams, 9);
   assert.equal(r.games.length, 2);
+  assert.deepEqual(Object.keys(r.selected), ['東軍', '西軍']);
   assert.equal(r.games[0].home, r.games[1].away);
   assert.equal(Object.keys(p.batting).length, 0);
 });
@@ -197,21 +188,18 @@ test('シーズン中の移籍は期限まで。2軍の選手が相手の2軍に
   assert.doesNotThrow(() => parseTeams({ teams: again }));
 });
 
-test('ウェーバーは下位から、交流戦で負け越したリーグが先', () => {
-  const inter = { outsFor: 0, outsAgainst: 0 };
-  const p: Pennant = { ...emptyPennant(), interleague: { [cosmo.teams[0].id]: { ...emptyRecord(), ...inter, w: 12 }, [gaia.teams[0].id]: { ...emptyRecord(), ...inter, w: 5 } } };
+test('ウェーバーは下位から', () => {
+  const p: Pennant = { ...emptyPennant(), teams: Object.fromEntries(teams.map((t, i) => [t.id, { ...emptyRecord(), w: 60 + i, l: 65 - i }])) };
   const order = waiverOrder(p, teams);
-  assert.equal(order.length, 12);
-  assert.ok(gaia.teams.some((t) => t.id === order[0]));
-  assert.ok(cosmo.teams.some((t) => t.id === order[1]));
+  assert.deepEqual(order, standings(p, teams).map((r) => r.team.id).reverse());
 });
 
 test('FA：年数の足りない選手は宣言せず、1位指名は全球団で別の選手になる', () => {
   const none = runOffseason(teams, emptyPennant(), 2028, rng(8), {});
   assert.equal(none.moves.filter((m) => m.kind === 'fa-declare').length, 0);
   const firsts = none.moves.filter((m) => m.kind === 'draft' && m.note.startsWith('1位'));
-  assert.equal(firsts.length, 12);
-  assert.equal(new Set(firsts.map((m) => m.name)).size, 12);
+  assert.equal(firsts.length, teams.length);
+  assert.equal(new Set(firsts.map((m) => m.name)).size, teams.length);
   assert.ok(FA_YEARS.domestic === 8);
 });
 
@@ -236,7 +224,7 @@ test('FA：権利を持つ選手が宣言し、移籍にはランクがつき、
   assert.doesNotThrow(() => parseTeams({ teams: r.teams }));
 });
 
-test('表彰：リーグごとにMVPとベストナインが選ばれ、沢村賞は基準で決まる', () => {
+test('表彰：MVPとベストナインが選ばれ、沢村賞は基準で決まる', () => {
   const p = emptyPennant();
   for (const t of teams) {
     p.teams[t.id] = { ...emptyRecord(), w: 70, l: 70, innings: 1287 };
@@ -246,9 +234,9 @@ test('表彰：リーグごとにMVPとベストナインが選ばれ、沢村�
   const ace = teams[0].pitchers[0];
   p.pitching[ace.id] = { ...emptyPitchingLine(), g: 27, gs: 27, cg: 10, outs: 630, r: 50, er: 50, h: 150, so: 200, bb: 40, w: 18, l: 5 };
   assert.equal(sawamuraPoints(p.pitching[ace.id]), 7);
-  const rookie = teams[0].batters[3];
+  const rookie = teams[0].batters[0];
   const a = seasonAwards(p, teams, new Set([rookie.id]));
-  assert.equal(a.leagues.length, 2);
+  assert.equal(a.leagues.length, 1);
   assert.equal(a.sawamura?.name, ace.name);
   for (const l of a.leagues) {
     assert.equal(l.winners.filter((w) => w.award === 'MVP').length, 1);

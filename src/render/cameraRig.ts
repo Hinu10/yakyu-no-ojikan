@@ -29,7 +29,7 @@ export class CameraRig {
   mode: CameraMode = 'A';
   /** 投球・打席（カメラ A）の視点。 */
   view: CameraView = 'batter';
-  /** 画面の縦横比から決まる基本の画角。近い視点ではこれより絞る。 */
+  /** 画面の縦横比から決まる基本の画角。 */
   baseFov = 48;
   private readonly pos = new THREE.Vector3();
   private readonly look = new THREE.Vector3();
@@ -62,7 +62,10 @@ export class CameraRig {
       if (f.close) return [toView(side, 3.6, -7.5), toView(side * 0.3, 2.75, 12)];
       return [toView(-side * 1.4, 15, -26), toView(0, 3.4, 40)];
     }
-    if (f.close) return [toView(side, 2.25, -4.9), toView(side * 0.3, 0.55, 8)];
+    if (f.close) {
+      // 本塁から少し離れて画角を絞り、手前の打者と奥の投手の大きさの差を抑える。
+      return [toView(-side, 2.75, -8.4), toView(-side * 0.5, 0.35, 8)];
+    }
     // 観戦時は高めに置き、捕手の頭越しに本塁上が見えるようにする。打者側へ少しだけ寄せる。
     const x = f.batterSide === 'L' ? 0.5 : -0.5;
     return [toView(x, 8.6, -13), toView(0, 0.2, 12)];
@@ -70,9 +73,17 @@ export class CameraRig {
 
   /** カメラ A の画角。投手側は望遠、打者の後ろに寄るときは少し絞る。 */
   private fovA(f: CameraFocus): number {
-    if (this.view === 'pitcher') return f.close ? 3.6 : 4.6;
-    if (this.view === 'high') return this.baseFov;
-    return f.close ? this.baseFov * 0.75 : this.baseFov;
+    const fromPitcher = this.view === 'pitcher';
+    let vertical = this.baseFov;
+    if (fromPitcher) vertical = f.close ? 3.6 : 4.6;
+    const behindBatter = this.view === 'batter' && f.close;
+    if (behindBatter) vertical = 27;
+    if (this.camera.aspect >= 1) return vertical;
+    // Three.js の fov は縦方向。縦持ちで横の画角が狭まりすぎないよう補う。
+    const minHorizontal = fromPitcher ? 3.6 : behindBatter ? 24 : 40;
+    const halfWidth = Math.tan(THREE.MathUtils.degToRad(minHorizontal / 2));
+    const minVertical = THREE.MathUtils.radToDeg(2 * Math.atan(halfWidth / this.camera.aspect));
+    return Math.max(vertical, minVertical);
   }
 
   /** 仮想カメラ B：打球の方向へ寄り、ボールを追う。フライは高く引き、ゴロは低く。 */

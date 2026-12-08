@@ -4,7 +4,7 @@ import { calendarDay, emptyPennant, type Pennant } from '../core/pennant.ts';
 import { SEASON_YEAR } from '../core/pennant.ts';
 
 // 年度を変えても前年の端末内のペナントを次の年へ持ち越さない（年はオフシーズンで進むので、読むたびに決める）。
-const key = () => `baseball-simulation.pennant.${SEASON_YEAR}`;
+const key = () => `yakyu-no-ojikan.pennant.${SEASON_YEAR}`;
 export type SeasonStats = Record<string, BattingLine>;
 export type SeasonPitching = Record<string, PitchingLine>;
 

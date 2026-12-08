@@ -23,7 +23,7 @@ export interface ManagerMove {
  * - 先発投手が不調なら、ローテーションの次の投手が先発し、不調の投手は2軍へ
  * - 入れ替えられずに残った不調のスタメンが1〜5番なら、6番に下げる
  */
-export function managedTeam(t: TeamData): { team: TeamData; moves: ManagerMove[] } {
+export function managedTeam(t: TeamData, { keepStarter = false } = {}): { team: TeamData; moves: ManagerMove[] } {
   const moves: ManagerMove[] = [];
   const byId = new Map(t.batters.map((b) => [b.id, b]));
   const lineup = t.lineup.map((id) => byId.get(id)!);
@@ -34,7 +34,7 @@ export function managedTeam(t: TeamData): { team: TeamData; moves: ManagerMove[]
   const available = bench.filter((b) => !slumping(b));
   lineup.forEach((b, i) => {
     if (!slumping(b)) return;
-    // 有馬のような主力は一日の不調だけで2軍へ落とさず、下の打順へ回す。
+    // 主力打者は一日の不調だけで2軍へ落とさず、下の打順へ回す。
     if (isStarBatter(b)) return;
     const isDh = b.id === dh;
     const candidates = available.filter((x) => isDh || x.position === b.position);
@@ -59,7 +59,7 @@ export function managedTeam(t: TeamData): { team: TeamData; moves: ManagerMove[]
   let startingPitcher = t.startingPitcher;
   const farmPitchers: Pitcher[] = [];
   const first = t.pitchers.find((p) => p.id === startingPitcher);
-  if (first && slumping(first)) {
+  if (!keepStarter && first && slumping(first)) {
     const at = starters.indexOf(first);
     const next = [...starters.slice(at + 1), ...starters.slice(0, at)].find((p) => !slumping(p));
     if (next) {

@@ -1,28 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
-import { createGameState, pitcherAsBatter, usesDesignatedHitter } from './gameState.ts';
+import { createGameState, pitcherAsBatter } from './gameState.ts';
 import { benchBatters, benchPitchers } from './gameState.ts';
 import { Match } from './match.ts';
 import { substitute } from './rules.ts';
 import { gameDayTeam, isForeign, lineupOf, parseTeams } from './teams.ts';
 
 const teams = parseTeams(raw);
-const cosmo = teams.find((t) => t.league === 'コスモ・リーグ')!;
-const gaia = teams.find((t) => t.league === 'ガイア・リーグ')!;
-
-test('2026年以前のコスモ主催は投手が打席に立ち、2027年以降はDH', () => {
-  assert.equal(usesDesignatedHitter(2026, cosmo), false);
-  assert.equal(usesDesignatedHitter(2026, gaia), true);
-  assert.equal(usesDesignatedHitter(2027, cosmo), true);
-  const s = createGameState(gaia, cosmo, 9, 'manual', 3, false);
-  for (const t of s.teams) {
-    const slot = t.positions.indexOf('P');
-    assert.ok(slot >= 0);
-    assert.equal(t.lineup[slot].id, t.pitcher.id);
-    assert.equal(t.positions.includes('DH'), false);
-  }
-});
+const cosmo = teams[0];
+const gaia = teams[3];
 
 test('DHなしの試合では投手が9番に入り、指名打者より後ろの打者が繰り上がる', () => {
   const s = createGameState(gaia, cosmo, 9, 'manual', 3, false);
@@ -57,7 +44,7 @@ test('DHなしの9回戦を最後まで進められる', () => {
 
 test('外国人は1軍に5人登録でき、試合では4人に絞る', () => {
   const foreignIds = cosmo.pitchers.slice(0, 4).map((p) => p.id);
-  const five = { ...cosmo, pitchers: cosmo.pitchers.map((p) => foreignIds.includes(p.id) ? { ...p, foreign: true } : p) };
+  const five = { ...cosmo, batters: cosmo.batters.map((p, i) => ({ ...p, foreign: i === 3 })), pitchers: cosmo.pitchers.map((p) => ({ ...p, foreign: foreignIds.includes(p.id) })) };
   assert.equal([...five.batters, ...five.pitchers].filter(isForeign).length, 5);
   const game = gameDayTeam(five);
   assert.equal([...game.batters, ...game.pitchers].filter(isForeign).length, 4);

@@ -4,5 +4,3 @@ dist/
 node_modules/.vite*
 test-results/
 .DS_Store
-# 実在の NPB の球団・選手のデータ（SPモード）。権利の関係で公開しない
-src/data/npb-2026.json

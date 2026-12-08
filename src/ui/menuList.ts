@@ -4,13 +4,14 @@ import type { InputFrame } from '../input/actions.ts';
 export interface MenuOption<T = string> {
   value: T;
   label: string;
-  /** 見出しをつけてまとめる組（リーグなど）。同じ組の選択肢は続けて並べておく。 */
-  group?: string;
+  /** アプリ内で生成した球団ロゴの SVG。label は読み上げとツールチップに使う。 */
+  logo?: string;
 }
 
-export type MenuItem =
+export type MenuItem = { section?: string } & (
   | { kind: 'choice'; label: string; options: MenuOption[]; get: () => string; set: (v: string) => void; hidden?: () => boolean }
-  | { kind: 'button'; label: string; action: () => void; primary?: boolean; hidden?: () => boolean };
+  | { kind: 'button'; label: string; action: () => void; primary?: boolean; hidden?: () => boolean }
+);
 
 export class MenuList {
   readonly el: HTMLElement;
@@ -35,6 +36,12 @@ export class MenuList {
     this.focus = Math.min(this.focus, items.length - 1);
     this.el.innerHTML = '';
     items.forEach((item, idx) => {
+      if (item.section) {
+        const heading = document.createElement('h3');
+        heading.className = 'menu-section';
+        heading.textContent = item.section;
+        this.el.append(heading);
+      }
       const row = document.createElement('div');
       row.className = `menu-row ${item.kind}${idx === this.focus ? ' focused' : ''}${item.kind === 'button' && item.primary ? ' primary' : ''}`;
       row.addEventListener('mouseenter', () => {
@@ -52,28 +59,28 @@ export class MenuList {
         label.textContent = item.label;
         const opts = document.createElement('span');
         opts.className = 'menu-options';
-        // 組のある選択肢は、組ごとに見出しをつけて1行ずつ並べる。
-        let box: HTMLElement = opts;
-        let group: string | undefined;
+        if (item.options.some((o) => o.logo)) opts.classList.add('menu-logos');
+        opts.setAttribute('role', 'group');
+        opts.setAttribute('aria-label', item.label);
         for (const o of item.options) {
-          if (o.group && o.group !== group) {
-            group = o.group;
-            box = document.createElement('span');
-            box.className = 'menu-group';
-            const head = document.createElement('span');
-            head.className = 'menu-group-label';
-            head.textContent = o.group;
-            box.append(head);
-            opts.append(box);
-          }
           const b = document.createElement('button');
-          b.textContent = o.label;
-          b.className = o.value === item.get() ? 'selected' : '';
+          if (o.logo) {
+            b.innerHTML = o.logo;
+            b.firstElementChild?.setAttribute('aria-hidden', 'true');
+            b.setAttribute('aria-label', o.label);
+            b.title = o.label;
+          } else {
+            b.textContent = o.label;
+          }
+          const selected = o.value === item.get();
+          b.className = selected ? 'selected' : '';
+          b.setAttribute('aria-pressed', String(selected));
           b.addEventListener('click', () => {
+            this.focus = idx;
             item.set(o.value);
             this.render();
           });
-          box.append(b);
+          opts.append(b);
         }
         row.append(label, opts);
       }
@@ -81,10 +88,11 @@ export class MenuList {
     });
   }
 
-  private mark() {
-    [...this.el.children].forEach((c, i) => c.classList.toggle('focused', i === this.focus));
-    // 画面に収まらないメニューでは、選んだ項目が見えるようにスクロールする。
-    this.el.children[this.focus]?.scrollIntoView({ block: 'nearest' });
+  private mark(scroll = false) {
+    const rows = this.el.querySelectorAll(':scope > .menu-row');
+    rows.forEach((row, i) => row.classList.toggle('focused', i === this.focus));
+    // キーで移動したときだけ行を追う。タップ中にスクロールすると押したボタンがずれる。
+    if (scroll) rows[this.focus]?.scrollIntoView({ block: 'nearest' });
   }
 
   /** 毎フレーム呼ぶ。 */
@@ -100,7 +108,7 @@ export class MenuList {
     if (y) {
       this.focus = (this.focus - y + items.length) % items.length;
       this.repeat = 0.2;
-      this.mark();
+      this.mark(true);
     }
     const item = items[this.focus];
     if (x && item.kind === 'choice') {

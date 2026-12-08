@@ -4,9 +4,9 @@ import raw from '../data/teams.json' with { type: 'json' };
 import { parseTeams } from '../core/teams.ts';
 import { uniformLook } from './uniforms.ts';
 
-test('12球団それぞれに異なるホーム・ビジターユニフォームがある', () => {
+test('6球団それぞれに異なるホーム・ビジターユニフォームがある', () => {
   const teams = parseTeams(raw);
-  assert.equal(teams.length, 12);
+  assert.equal(teams.length, 6);
   const looks = teams.flatMap((team) => {
     const home = uniformLook(team, 'home');
     const visitor = uniformLook(team, 'visitor');
@@ -14,5 +14,5 @@ test('12球団それぞれに異なるホーム・ビジターユニフォーム
     assert.notEqual(home.lettering, visitor.lettering, team.id);
     return [home, visitor].map((look) => `${look.uniform}/${look.trim}/${look.pattern}`);
   });
-  assert.equal(new Set(looks).size, 24);
+  assert.equal(new Set(looks).size, 12);
 });

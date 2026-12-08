@@ -1,12 +1,10 @@
 // 試合中の HUD（DOM）。Match の状態を読んで表示するだけ。
 import { STRATEGY_LABEL } from '../core/ai.ts';
-import { basePos } from '../core/field.ts';
 import { addLines, addPitchingLines, battingTeam, currentBatter, currentBatterPosition, currentPitcher, emptyLine, emptyPitchingLine, fieldingTeam, score, type GameState } from '../core/gameState.ts';
 import type { Match } from '../core/match.ts';
 import { ARM_SLOT_LABEL, deliveryOf, PITCHES, staminaLeft } from '../core/pitching.ts';
 import { accentColor, ROLE_LABEL, roleOf } from '../core/teams.ts';
 import { POSITION_LABEL } from '../core/types.ts';
-import type { MatchView } from '../render/view.ts';
 import { conditionBadge } from './roster.ts';
 import { formatAverage, formatEra, formatInnings, type SeasonPitching, type SeasonStats } from './season.ts';
 
@@ -15,8 +13,6 @@ export const MODE_LABEL = { manual: '手動', manager: '監督', auto: '自動' 
 const CONTACT_LABEL = { sweet: '芯！', handle: '詰まった', tip: '先っぽ' } as const;
 /** 場内アナウンスのテロップを出しておく秒（試合の時間で）。 */
 const ANNOUNCE_TIME = 3.2;
-/** 合間の場面（J でとばせる）。 */
-const SCENES: readonly string[] = ['change', 'relief', 'warmup', 'replay'];
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function bar(v: number, cls = '') {
@@ -65,9 +61,6 @@ export class Hud {
       <div class="pitch-info" data-p="pitchInfo"></div>
       <div class="panel card batter" data-p="batter"></div>
       <div class="panel card pitcher" data-p="pitcher"></div>
-      <div class="panel select" data-p="select"></div>
-      <div class="guide" data-p="guide"></div>
-      <div class="throw-labels" data-p="throws"></div>
     `;
     for (const e of this.el.querySelectorAll<HTMLElement>('[data-p]')) this.parts[e.dataset.p!] = e;
   }
@@ -153,7 +146,7 @@ export class Hud {
     this.announce = { html: `${role}　<b>${esc(batter.name)}</b><small>背番号 ${batter.number}</small>`, until: m.clock + ANNOUNCE_TIME };
   }
 
-  update(m: Match, view: MatchView, width: number, height: number, speed: number) {
+  update(m: Match, speed: number) {
     const s = m.state;
     this.updateAnnounce(m);
     const ann = this.announce && m.clock < this.announce.until ? this.announce.html : '';
@@ -211,26 +204,6 @@ export class Hud {
       p && (m.phase === 'pitch' || m.phase === 'play' || m.phase === 'result') ? `${Math.round(p.speedKmh)}<small>km/h</small> ${PITCHES[p.type].label}${spot}` : ''
     );
 
-    // 人が投げる・打つときの選択。
-    let select = '';
-    if (m.humanPitching && (m.phase === 'pre-pitch' || m.phase === 'windup')) {
-      select = `<div class="title">球種（L）</div>${pitcher.pitches.map((t) => `<div class="opt ${t === m.pitchType ? 'on' : ''}">${PITCHES[t].label}</div>`).join('')}`;
-    } else if (m.humanBatting && m.phase !== 'play' && m.phase !== 'result' && !SCENES.includes(m.phase)) {
-      const cur = m.buntStance ? 'bunt' : m.swingMode;
-      select = `<div class="title">${m.easyBatting ? 'かんたん打撃' : '打撃'}（L / K）</div>${[
-        ['meet', 'ミート'],
-        ['power', `強振 残り${m.powerLeft}`],
-        ['bunt', 'バント']
-      ]
-        .map(([k, l]) => `<div class="opt ${k === cur ? 'on' : ''} ${k}">${l}</div>`)
-        .join('')}`;
-    }
-    this.html('select', select);
-    this.parts.select.style.display = select ? '' : 'none';
-    // 投手カードの高さは成績の行で変わるので、選択はその上に置く（カードを出さない狭い画面は CSS のまま）。
-    const card = this.parts.pitcher;
-    this.parts.select.style.bottom = select && card.offsetHeight ? `${this.el.clientHeight - card.offsetTop + 8}px` : '';
-
     // 結果の文字。結果の表示がないときは、選手交代の知らせを少しのあいだ出す。
     const notice = m.notice && m.clock - m.notice.clock < 2.5 ? { text: m.notice.text, kind: 'info' as const } : null;
     // プレー中でも、フライを捕った・一塁でアウトにした・本塁打が決まった瞬間に出す（終わったら結果の文言に出し直す）。
@@ -251,52 +224,5 @@ export class Hud {
       this.parts.banner.className = `banner ${msg ? `show ${msg.kind}` : ''}`;
       this.parts.banner.textContent = msg?.text ?? '';
     }
-
-    // 操作ガイド。
-    const g: string[] = [];
-    const play = m.phase === 'play' ? m.play : null;
-    if (play && play.controlled >= 0) {
-      const f = play.fielders[play.controlled];
-      g.push(f.hasBall ? 'J＋方向 送球（W 二塁・D 一塁・A 三塁・S 本塁、J だけ＝おすすめ）' : 'WASD 移動', 'K ダイブ', 'L 選手切替');
-    } else if (play && m.isHuman(battingTeam(s))) {
-      const sel = play.selectedRunner < 0 ? '全員' : play.runners[play.selectedRunner]?.name ?? '全員';
-      g.push(`J 進塁`, `K 帰塁`, `L 走者切替（いま：${esc(sel)}）`, `走塁：${m.running === 'auto' ? 'オート' : '手動'}`);
-    } else if (m.humanPitching && m.phase === 'pre-pitch') {
-      g.push('WASD コース', 'Q/E プレートの位置', 'L 球種', 'J 投球');
-      if (m.pickoffBases().length) g.push(m.pickoffBases().length > 1 ? 'R 牽制（D＋R 一塁・W＋R 二塁）' : `R ${m.pickoffBases()[0] === 1 ? '一塁' : '二塁'}へ牽制`);
-      g.push(m.clock <= m.ibbArmedUntil ? 'もう一度 K で申告敬遠' : 'K×2 申告敬遠');
-    } else if (m.humanBatting && (m.phase === 'pre-pitch' || m.phase === 'windup' || m.phase === 'pitch')) {
-      if (m.easyBatting) g.push('J スイング（タイミングだけ）', 'W＋J フライ寄り', 'S＋J ゴロ寄り', 'L ミート/強振', 'K バント');
-      else g.push('WASD カーソル', 'J スイング', 'L ミート/強振', 'K バント');
-      if (m.phase !== 'pitch') g.push('Q/E 立ち位置（緑の帯がバットの芯）');
-      if (m.stealers.length) g.push(m.phase === 'pre-pitch' ? `${m.stealSign()}（R で取り消し）` : '盗塁！');
-      else if (m.phase !== 'pitch' && m.stealCandidates().length > 1) g.push('R 盗塁（W＋R 二塁走者だけ）');
-      else if (m.phase !== 'pitch' && m.stealCandidates().length) g.push('R 盗塁');
-    }
-    if ((m.phase === 'result' && (m.trot || m.brawl)) || SCENES.includes(m.phase)) g.push('J スキップ');
-    if (m.mode === 'auto') g.push('F 早送り');
-    if (m.timeoutRequested) g.push('タイム要求中（次の投球前に選手交代）');
-    g.push('C カメラ', 'Tab モード切替', 'Esc ポーズ');
-    this.html('guide', g.map((x) => `<span>${x}</span>`).join(''));
-
-    // 送球先ガイド：人の守備選手がボールを持っているとき、塁の上にキーを出す。
-    let throws = '';
-    if (play && play.controlled >= 0 && play.fielders[play.controlled].hasBall) {
-      const marks: [number, string][] = [
-        [2, 'W 二塁'],
-        [1, 'D 一塁'],
-        [3, 'A 三塁'],
-        [4, 'S 本塁']
-      ];
-      for (const [b, label] of marks) {
-        const pt = view.project({ ...basePos(b), y: 2.5 }, width, height);
-        if (!pt) continue;
-        // 画面の外の塁は端に寄せて出す。
-        const x = Math.min(width - 70, Math.max(70, pt.x));
-        const y = Math.min(height - 60, Math.max(40, pt.y));
-        throws += `<div class="throw-label${x !== pt.x || y !== pt.y ? ' edge' : ''}" style="left:${x}px;top:${y}px">${label}</div>`;
-      }
-    }
-    this.html('throws', throws);
   }
 }

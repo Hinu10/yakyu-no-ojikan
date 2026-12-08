@@ -737,3 +737,53 @@ export function desert(s: Site): Animate {
   };
 }
 
+
+// ---- 薩摩：湾の向こうの火山 ----------------------------------------------------------------
+
+/**
+ * 外野の向こう、湾をはさんでそびえる火山（桜島のような）。山頂からは噴煙がゆっくり立ちのぼる。
+ * 遠くて霧に溶けてしまうので、霧はかけずに空の色へ少しかすませた色で塗る。
+ */
+export function volcano(s: Site): Animate {
+  const sky = s.look.sky;
+  const tint = (color: string, t: number) => new THREE.MeshLambertMaterial({ color: haze(color, sky, t), fog: false });
+  // カメラの描画距離（600m）に収まるよう、球場から近めに置く。
+  const at = polar(s, -0.35, s.radius + 190);
+  const H = 85;
+  // 山肌：裾が広く頂上が平らな円すい。向きによって少し出入りをつける（継ぎ目で割れないよう角度から決める）。
+  const geo = new THREE.CylinderGeometry(22, 210, H, 48, 5, true);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const a = Math.atan2(x, z);
+    const k = 1 + 0.07 * Math.sin(a * 3 + 1.3) + 0.04 * Math.sin(a * 7 + pos.getY(i) * 0.04);
+    pos.setXYZ(i, x * k, pos.getY(i), z * k);
+  }
+  geo.computeVertexNormals();
+  const mountain = mesh(geo, tint('#6e625c', 0.42), at.x, H / 2 - 3, at.z);
+  // 頂上の火口と、山すそに広がる湾。
+  const crater = mesh(new THREE.CircleGeometry(22, 24), tint('#4a3e3a', 0.42), at.x, H - 2.9, at.z);
+  crater.rotation.x = -Math.PI / 2;
+  const bay = mesh(new THREE.CircleGeometry(280, 48), tint('#3f7fa6', 0.35), at.x, -2.6, at.z - 30);
+  bay.rotation.x = -Math.PI / 2;
+  s.group.add(mountain, crater, bay);
+  // 噴煙：灰色の煙の玉が、上がりながらふくらんで薄れていく。
+  const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+  const puffs = Array.from({ length: 12 }, (_, i) => {
+    // 空に溶けないよう、光の当たり方に左右されない素材で、灰色をはっきり塗る。
+    const m = new THREE.MeshBasicMaterial({ color: haze(i % 3 ? '#7d7672' : '#a29b96', sky, 0.12), fog: false, transparent: true, depthWrite: false });
+    const puff = mesh(puffGeo, m);
+    s.group.add(puff);
+    return { puff, m, phase: i / 12 };
+  });
+  return (_dt, time) => {
+    for (const { puff, m, phase } of puffs) {
+      const t = (time * 0.035 + phase) % 1;
+      // 風下（右）へ流れながら上がる。
+      puff.position.set(at.x + t * t * 80 + Math.sin(phase * 40) * 5, H + 4 + t * 110, at.z + Math.cos(phase * 40) * 5);
+      puff.scale.setScalar(9 + t * 34);
+      m.opacity = 0.9 * (1 - t) * Math.min(1, t * 8);
+    }
+  };
+}

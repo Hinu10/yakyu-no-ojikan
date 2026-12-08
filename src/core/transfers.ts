@@ -16,10 +16,10 @@ export interface Transfer {
   day: number;
 }
 
-/** 1節に、リーグのどこかでトレードが成立する確率（シーズンに3件ほど）。 */
-export const TRADE_CHANCE = 0.03;
-/** 1節に、どこかの球団が新外国人を獲得する確率（シーズンに2人ほど）。 */
-export const MIDSEASON_FOREIGN_CHANCE = 0.02;
+/** 1節に、リーグのどこかでトレードが成立する確率（期限までの22節で2件ほど）。 */
+export const TRADE_CHANCE = 0.1;
+/** 1節に、どこかの球団が新外国人を獲得する確率（期限までの22節で1〜2人）。 */
+export const MIDSEASON_FOREIGN_CHANCE = 0.07;
 /** 新外国人を探す球団の外国人選手の人数の上限。 */
 const FOREIGN_SHORT = 4;
 

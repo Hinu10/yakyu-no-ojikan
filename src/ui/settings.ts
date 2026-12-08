@@ -30,35 +30,28 @@ export interface Settings {
   innings: Innings;
   /** 年度。現行年度はペナント、終了した年度は練習試合。 */
   year: number;
-  sound: boolean;
-  /** 応援席の鳴り物（トランペットと太鼓）を鳴らすか。効果音がオフなら鳴らない。 */
+  graphics: 'auto' | 'low' | 'high';
+  /** 観客の歓声・ざわめき・ブーイング。 */
+  crowd: boolean;
+  /** 応援席の鳴り物（トランペットと太鼓）を鳴らすか。 */
   ouen: boolean;
-  /** 実況と解説を読み上げるか。効果音がオフなら話さない。 */
+  /** 実況と解説を読み上げるか。 */
   commentary: boolean;
-  /** 場内アナウンス（ウグイス嬢）を読み上げるか。効果音がオフなら話さない。 */
+  /** 場内アナウンス（ウグイス嬢）を読み上げるか。 */
   parkAnnounce: boolean;
   /** 投球・打席のカメラ。あなたのチームが攻撃のときと守備のときで別々に選ぶ。 */
   cameraOffense: CameraView;
   cameraDefense: CameraView;
-  /** SPモード（ニーマの国の球団 vs NPB 1軍の特別試合）。 */
-  sp: boolean;
-  /** SPモードの相手（NPB の球団 id）。 */
-  spOpponent: string;
-  /** SPモードに入る前の年度（抜けたら戻す）。 */
-  spPrevYear?: number;
-  /** 以前の保存形式。読み込み時に2026年の lineups へ移す。 */
-  lineup?: LineupEdit;
   /** 年度と球団ごとのスタメン変更。過去の年の選手が他の年の打順に混ざらないよう分ける。 */
   lineups?: Record<string, LineupEdit>;
-  /** 2027年の確定移籍を反映した打順保存形式。 */
-  rosterRevision?: number;
 }
 
 import type { LineupEdit } from '../core/lineupEdit.ts';
 
-const KEY = 'baseball-simulation.settings';
-const ROSTER_REVISION = 1;
-export const DEFAULT_SETTINGS: Settings = { team: 'maikai', opponent: 'jogawa', side: 'home', mode: 'manual', fielding: 'manual', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, sound: true, ouen: true, commentary: true, parkAnnounce: true, cameraOffense: 'batter', cameraDefense: 'batter', sp: false, spOpponent: 'npb-giants' };
+const KEY = 'yakyu-no-ojikan.settings';
+const AUDIO_DEFAULTS_VERSION = 1;
+const MUTED_AUDIO_DEFAULTS = { ouen: false, commentary: false, parkAnnounce: false };
+export const DEFAULT_SETTINGS: Settings = { team: 'akita', opponent: 'kyoto', side: 'home', mode: 'manual', fielding: 'auto', batting: 'easy', running: 'auto', difficulty: 'normal', innings: 3, year: SEASON_YEAR, graphics: 'auto', crowd: true, ...MUTED_AUDIO_DEFAULTS, cameraOffense: 'batter', cameraDefense: 'batter' };
 
 export const lineupKey = (year: number, team: string) => `${year}:${team}`;
 export const savedLineup = (settings: Settings, year = settings.year, team = settings.team): LineupEdit | undefined =>
@@ -69,35 +62,31 @@ export function withSavedLineup(settings: Settings, edit: LineupEdit | undefined
   const lineups = { ...settings.lineups };
   if (edit) lineups[key] = edit;
   else delete lineups[key];
-  return { ...settings, lineups, lineup: undefined };
-}
-
-/** 移籍前の2027年打順を一度だけ破棄し、現在の名簿の打順を使う。 */
-export function reconcileSettings(settings: Settings): Settings {
-  const lineups = settings.lineup
-    ? { [lineupKey(2026, settings.lineup.team)]: settings.lineup, ...settings.lineups }
-    : { ...settings.lineups };
-  if ((settings.rosterRevision ?? 0) < ROSTER_REVISION) {
-    for (const team of ['kanbu', 'hanazakura', 'onetar', 'merry']) delete lineups[lineupKey(2027, team)];
-  }
-  return { ...settings, lineups, lineup: undefined, rosterRevision: ROSTER_REVISION };
+  return { ...settings, lineups };
 }
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      return reconcileSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) } as Settings);
+      const { audioDefaultsVersion, sound: _legacySound, ...stored } = JSON.parse(raw) as Partial<Settings> & { audioDefaultsVersion?: number; sound?: boolean };
+      const settings = { ...DEFAULT_SETTINGS, year: SEASON_YEAR, ...stored };
+      if ((audioDefaultsVersion ?? 0) >= AUDIO_DEFAULTS_VERSION) return settings;
+
+      // 既存端末でも一度だけ音声の新しい既定値を適用する。
+      const migrated = { ...settings, ...MUTED_AUDIO_DEFAULTS };
+      saveSettings(migrated);
+      return migrated;
     }
   } catch {
     // 保存先が使えない環境では既定値で動く。
   }
-  return { ...DEFAULT_SETTINGS, rosterRevision: ROSTER_REVISION };
+  return { ...DEFAULT_SETTINGS, year: SEASON_YEAR };
 }
 
 export function saveSettings(s: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, audioDefaultsVersion: AUDIO_DEFAULTS_VERSION }));
   } catch {
     // 保存できなくても遊べる。
   }

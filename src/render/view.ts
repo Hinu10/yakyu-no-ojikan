@@ -6,7 +6,6 @@ import type { Match, Phase } from '../core/match.ts';
 import type { PickoffScene } from '../core/pickoffScene.ts';
 import type { StealScene } from '../core/stealScene.ts';
 import { GATHER } from '../core/relief.ts';
-import { tension } from '../core/tension.ts';
 import { clamp, v3, type Vec3 } from '../core/math.ts';
 import { PlaySim, type PlayEvent } from '../core/play.ts';
 import { BENCH_PLAYERS } from '../core/brawl.ts';
@@ -21,6 +20,7 @@ import { PlayerFigure, type PitchForm, type PoseName } from './player.ts';
 import { uniformLook, type UniformLook } from './uniforms.ts';
 import type { Crowd } from './crowd.ts';
 import { buildStadium, Scoreboard, type Stadium } from './stadium.ts';
+import { detail } from './detail.ts';
 import type { TeamColors } from '../core/teams.ts';
 
 const facingTo = (from: Vec3, to: Vec3) => Math.atan2(to.x - from.x, to.z - from.z);
@@ -141,9 +141,17 @@ export class MatchView {
     return this.stadium.park;
   }
 
-  /** 球場を切り替える（同じ球場なら何もしない）。fans を渡すと観客をその2チームのファンにする。 */
-  setPark(park: Park, fans?: [TeamColors, TeamColors]) {
-    if (this.stadium?.park.id !== park.id) {
+  /** 軽量表示（観客・座席を少ない面で描く）に切り替える。変わったら球場を作り直す。 */
+  setLowDetail(low: boolean) {
+    if (detail.low === low) return;
+    detail.low = low;
+    const fans = this.crowd.teams;
+    this.setPark(this.stadium.park, fans ?? undefined, true);
+  }
+
+  /** 球場を切り替える（同じ球場なら何もしない。rebuild なら作り直す）。fans を渡すと観客をその2チームのファンにする。 */
+  setPark(park: Park, fans?: [TeamColors, TeamColors], rebuild = false) {
+    if (rebuild || this.stadium?.park.id !== park.id) {
       if (this.stadium) {
         this.root.remove(this.stadium.group);
         this.stadium.dispose();
@@ -227,7 +235,6 @@ export class MatchView {
   idle(dt: number, tour = false) {
     this.time += dt;
     this.match = null;
-    this.crowd.setBattingTeam(null);
     this.stadium.update(dt);
     for (const a of this.allActors()) this.place(a, HOME, 0, 'idle', 0, false);
     this.ball.visible = false;
@@ -240,6 +247,23 @@ export class MatchView {
     this.camera.position.set(-Math.sin(a) * r, wide ? 70 : 38, 45 - Math.cos(a) * r);
     this.camera.lookAt(0, wide ? 8 : 0, 45);
     this.scoreboard.update(null);
+  }
+
+  private readonly worldPos = new THREE.Vector3();
+
+  /**
+   * カメラから遠い選手は、顔の部品やユニフォームのラインを描かない（画面では1ピクセルにも満たず、描画の回数だけ増えるので）。
+   * ズームしているときは画角に合わせて近く扱う。カメラを動かしたあと、描画の直前に呼ぶ。
+   */
+  cullDetail() {
+    const near = detail.low ? 16 : 32;
+    const zoom = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(24));
+    const limit = (near / zoom) ** 2;
+    const cam = this.camera.position;
+    for (const a of this.allActors()) {
+      if (!a.figure.root.visible) continue;
+      a.figure.setFineDetail(a.figure.root.getWorldPosition(this.worldPos).distanceToSquared(cam) < limit);
+    }
   }
 
   private allActors(): Actor[] {
@@ -325,6 +349,15 @@ export class MatchView {
     return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
   }
 
+  /** 画面上の点からカメラの光線を伸ばし、指定した奥行きで core の座標へ戻す。 */
+  unprojectAtDepth(x: number, y: number, z: number, width: number, height: number): Vec3 | null {
+    const origin = this.camera.position;
+    const ray = new THREE.Vector3(x / width * 2 - 1, 1 - y / height * 2, 0.5).unproject(this.camera).sub(origin);
+    const distance = (z - origin.z) / ray.z;
+    if (!Number.isFinite(distance) || distance <= 0) return null;
+    return { x: -(origin.x + ray.x * distance), y: origin.y + ray.y * distance, z };
+  }
+
   update(dt: number) {
     const m = this.match;
     if (!m) return;
@@ -348,10 +381,8 @@ export class MatchView {
     this.scoreboard.update(s);
     const def = fieldingTeam(s);
     const off = battingTeam(s);
-    this.crowd.setBattingTeam(m.phase === 'replay' ? this.recordedOffense : s.over ? null : off);
     const atBat = s.teams[off].lineup[s.teams[off].battingIndex];
     this.crowd.setBatter(s.over ? null : { id: atBat.id, name: atBat.name, team: off });
-    this.crowd.setTension(off, tension(s));
     // ラッキーセブン：攻守交代の場面に入ったら、次に攻撃するチームのファンがジェット風船を飛ばす。
     const lucky = m.phase === 'change' && m.luckySeven !== null ? `${s.inning}${s.half}` : '';
     if (lucky && lucky !== this.balloonKey && m.phaseTime > 0.8) {

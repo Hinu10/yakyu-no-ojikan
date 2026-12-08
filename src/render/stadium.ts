@@ -8,10 +8,11 @@ import { glowColor } from '../core/teams.ts';
 import nemuchartLogo from './ads/nemuchart.png';
 import yamanoteRunnerLogo from './ads/yamanote-runner.png';
 import { Crowd, type Seat } from './crowd.ts';
+import { detail } from './detail.ts';
 import { basic, mat, mesh } from './materials.ts';
 import { canvasTexture, LEAVES, Props, Quads, tree } from './parts.ts';
 import { bannerFlag, bench, blockSign, cameraOperator, gateDetail, staffFigure, StandLife, trashBins, vendingMachine, type Aisle, type Door } from './parkLife.ts';
-import { castleTown, city, combine, desert, GROUND_RADIUS, highland, islands, mountainForest, SCENERY_Z, themePark } from './surroundings.ts';
+import { castleTown, city, combine, desert, GROUND_RADIUS, highland, islands, mountainForest, SCENERY_Z, themePark, volcano } from './surroundings.ts';
 
 const GRASS = '#4caf50';
 const GRASS_DARK = '#43a047';
@@ -233,9 +234,9 @@ const LOOKS: Record<string, Look> = {
     decorate: highland
   },
   // 花桜ドーム：白い膜屋根に桜色の骨組み。席は桜色と白のブロック、屋根には光の輪と天窓、ドームの中を花びらが舞う。
-  hanazakura: {
+  sumire: {
     wall: '#6e3550',
-    rim: '#f0c6cf',
+    rim: '#8e477f',
     pole: '#f7d9e0',
     seat: (row, seg, outfield) => {
       const pink = Math.floor(seg / (outfield ? 6 : 1)) % 2 === 0;
@@ -255,9 +256,9 @@ const LOOKS: Record<string, Look> = {
     decorate: sakura
   },
   // 神山国ドーム：鋼鉄のトラスを張りめぐらせた屋根。梁と柱がむき出しで、紺と黄色の差し色。
-  kamiyama: {
+  takane: {
     wall: '#1f2a44',
-    rim: '#f2c300',
+    rim: '#324d9a',
     pole: '#f2c300',
     seat: (row, _seg, outfield) => (outfield ? (row % 2 ? '#3b4660' : '#434f6b') : row < 6 ? (row % 2 ? '#5c6676' : '#677283') : row % 2 ? '#3b4660' : '#434f6b'),
     back: '#5d6670',
@@ -273,9 +274,9 @@ const LOOKS: Record<string, Look> = {
     roof: { panel: '#a4acb5', line: '#39414c', meridians: 40, parallels: 11, diagonal: true, height: 44, glow: '#fff2b0', wall: '#6f7882', band: '#f2c300', beams: 12 }
   },
   // じょがわドーム：落ち着いた生成りの屋根と木の色の席。広い球場に段も多め。
-  jogawa: {
+  akamine: {
     wall: '#2f2a28',
-    rim: '#b08d57',
+    rim: '#a53133',
     pole: '#d9c9a3',
     seat: (row) => (row % 2 ? '#6e5243' : '#7b5e4c'),
     back: '#8a7a6a',
@@ -291,9 +292,9 @@ const LOOKS: Record<string, Look> = {
     roof: { panel: '#ece6da', line: '#d2c8b6', meridians: 18, parallels: 5, height: 52, glow: '#ffe7c2', wall: '#d6cdbd', band: '#8f2f2f' }
   },
   // マイカイスタジアム：屋外。ツタの外野フェンス、植え込みのあるバックスクリーン、まわりは木立ち。
-  maikai: {
+  aobane: {
     wall: '#2f5d2a',
-    rim: '#a4d65e',
+    rim: '#26734a',
     pole: '#f6faf2',
     seat: (row, seg) => (seg % 9 === 4 ? '#3f8f2f' : row % 2 ? '#7d8b79' : '#8b9886'),
     back: '#a0a89a',
@@ -311,9 +312,9 @@ const LOOKS: Record<string, Look> = {
     decorate: combine(greenery, mountainForest)
   },
   // ファクロムスタジアム：狭い敷地に急な段をぎっしり積んだ、客の多い球場。上段は銀色、照明塔つき。
-  facrom: {
+  hagane: {
     wall: '#0a1a4a',
-    rim: '#b8c2d6',
+    rim: '#3f5265',
     pole: '#eef1f7',
     seat: (row) => (row < 14 ? (row % 2 ? '#2a3760' : '#33416d') : row % 2 ? '#8e99b0' : '#9ea8bd'),
     back: '#5b6478',
@@ -331,9 +332,9 @@ const LOOKS: Record<string, Look> = {
     decorate: combine(lightTowers, city)
   },
   // スマーリンズスタジアム：海辺の球場。外野席は低く、その先は砂浜と海。帆の形の屋根、灯台、ヨット。
-  smarlins: {
+  minato: {
     wall: '#2f7fae',
-    rim: '#f9fdff',
+    rim: '#207c9d',
     pole: '#f9fdff',
     seat: (row, _seg, outfield) => lerpColor('#d6f1fb', '#2f78a8', row / (outfield ? 5 : 15)),
     back: '#e7f4f8',
@@ -349,10 +350,10 @@ const LOOKS: Record<string, Look> = {
     parking: false,
     decorate: combine(seaside, islands)
   },
-  // 寛ブドーム：とにかく広い。白い大屋根にチームカラーのからし色の骨組みと光の帯、段も多い。
-  kanbu: {
+  // 黄金原フィールドドーム：とにかく広い。白い大屋根にチームカラーのからし色の骨組みと光の帯、段も多い。
+  kogane: {
     wall: '#1a1a1a',
-    rim: '#dca212',
+    rim: '#945421',
     pole: '#dca212',
     seat: (row, seg, outfield) => (outfield ? (row % 2 ? '#b88a0c' : '#c99812') : seg % 7 === 3 ? '#2a2a2a' : row % 2 ? '#8c939b' : '#99a0a8'),
     back: '#b9bec4',
@@ -367,12 +368,12 @@ const LOOKS: Record<string, Look> = {
     sky: '#24211c',
     roof: { panel: '#f4f1ea', line: '#f0b33c', meridians: 48, parallels: 9, height: 58, glow: '#ffd27a', wall: '#e2ddd3', band: '#dca212', ring: '#ffe3a6' }
   },
-  // 万山ドームスタジアム：漆黒の屋根に小さな明かりがぽつぽつ。開閉式で、開いている日は夜空が見える。
-  manyama: {
+  // 白波ランタンドーム：漆黒の屋根に小さな明かりがぽつぽつ。開閉式で、開いている日は夜空が見える。
+  shiranami: {
     wall: '#111111',
-    rim: '#a8862a',
+    rim: '#422b6e',
     pole: '#a8862a',
-    seat: (row) => (row % 2 ? '#1e1e22' : '#26262b'),
+    seat: (row) => (row % 2 ? '#4d3d6d' : '#665684'),
     back: '#161618',
     screen: '#0a0a0a',
     ground: '#2c2c30',
@@ -383,17 +384,12 @@ const LOOKS: Record<string, Look> = {
     fill: 0.82,
     outfieldFill: 0.64,
     sky: '#07080d',
-    roof: { panel: '#0d0d10', line: '#1d1d24', meridians: 28, parallels: 6, height: 46, glow: '#a8862a', wall: '#121215', band: '#3a2f12', stars: '#ffe9b0', retractable: true, beams: 8 },
-    // 客席は人がいるのに、ほぼ真っ暗。ところどころの小さな明かりと、最上段の縁の常夜灯だけが灯る。
-    crowdLight: 0.018,
-    // グラウンドも薄暗く、少し琥珀がかった明かりだけ。
-    fieldLight: { intensity: 0.22, color: '#ffd9a0' },
-    decorate: darkStands
+    roof: { panel: '#0d0d10', line: '#1d1d24', meridians: 28, parallels: 6, height: 46, glow: '#a8862a', wall: '#121215', band: '#3a2f12', stars: '#ffe9b0', retractable: true, beams: 8 }
   },
   // オネタールスタジアム：城郭の球場。左翼は高い石垣、左中間は屏風折れの石垣、中堅は低い席の向こうに城下町、右翼は水堀の向こうに席。
-  onetar: {
+  mizuki: {
     wall: '#0e4d5a',
-    rim: '#26b5c0',
+    rim: '#087b77',
     pole: '#26b5c0',
     seat: (row, seg) => (Math.floor(seg / 3) % 2 ? (row % 2 ? '#2aa9b3' : '#36b4be') : row % 2 ? '#dcebec' : '#e8f3f3'),
     back: '#c6dfe1',
@@ -412,9 +408,9 @@ const LOOKS: Record<string, Look> = {
     decorate: combine(onetarStoneWall, onetarRamparts, onetarMoat, (s: Shell) => flags(s, ['#26b5c0', '#ffffff']), castleTown)
   },
   // サックスターズスタジアム：照明塔と、バックスクリーンの大きな星。
-  sackstars: {
+  hoshino: {
     wall: '#2c2f38',
-    rim: '#e0b13a',
+    rim: '#4d488e',
     pole: '#f0eee6',
     seat: (row) => (row % 2 ? '#d6d4cc' : '#e2e0d8'),
     back: '#c9c7bf',
@@ -442,9 +438,9 @@ const LOOKS: Record<string, Look> = {
     })
   },
   // メリースタジアム：にぎやかな色の席と、外野の向こうの観覧車。
-  merry: {
+  kurumi: {
     wall: '#4a2f1c',
-    rim: '#ae7a2c',
+    rim: '#a05239',
     pole: '#f3e3c3',
     seat: (_row, seg) => ['#e76f9a', '#f2b544', '#6cc3d5', '#9b7fd1'][Math.floor(seg / 4) % 4],
     back: '#efe2c9',
@@ -461,9 +457,9 @@ const LOOKS: Record<string, Look> = {
     decorate: combine(ferrisWheel, themePark)
   },
   // 金ノダンクドーム：くすんだ金色の屋根の、こぢんまりしたドーム。
-  kanenodunk: {
+  tsukishima: {
     wall: '#1c1c1c',
-    rim: '#d0b35c',
+    rim: '#283c53',
     pole: '#d0b35c',
     seat: (row) => (row % 2 ? '#7a6a45' : '#857550'),
     back: '#a39272',
@@ -479,6 +475,40 @@ const LOOKS: Record<string, Look> = {
     roof: { panel: '#d8c9a0', line: '#9c8550', meridians: 20, parallels: 5, height: 42, glow: '#ffe2a0', wall: '#bfae86', band: '#a8862a' }
   }
 };
+
+// 6球団の本拠地。上の球場の造り（屋根・席・まわりの景色）を使い、球団の色に塗り直す。
+// 上の球場のうち使っていないものは、球団を増やしたときの本拠地の候補として残してある。
+Object.assign(LOOKS, {
+  // 秋田雪国ドーム：生成りの屋根と木の色の席。屋根の帯は鬼の赤。
+  akita: { ...LOOKS.akamine, rim: '#a3262a', pole: '#f0c75e', roof: { ...LOOKS.akamine.roof!, band: '#a3262a', glow: '#fff1c9' } },
+  // 信州アルプスパーク：高原の屋外球場。遠くに雪山、まわりに丘と風車。
+  shinshu: { ...LOOKS.skypark, wall: '#1f3f5f', rim: '#2f5d8a', pole: '#f4f7fb', sky: '#9ad7ff' },
+  // 駿河ベイパーク：海辺の球場。外野席は低く、その先は砂浜と海。
+  suruga: { ...LOOKS.minato, wall: '#1d4775', rim: '#14365e' },
+  // 京都古城パーク：城郭の球場。紫と白の席、石垣と水堀、城下町。
+  kyoto: {
+    ...LOOKS.mizuki,
+    wall: '#3a1f4d',
+    rim: '#5b2c7a',
+    pole: '#d9b45a',
+    seat: (row: number, seg: number) => (Math.floor(seg / 3) % 2 ? (row % 2 ? '#6d3c8e' : '#7a4799') : row % 2 ? '#ece5f0' : '#f5f0f7'),
+    back: '#ddd3e3',
+    screen: '#2a1638',
+    decorate: combine(onetarStoneWall, onetarRamparts, onetarMoat, (s: Shell) => flags(s, ['#5b2c7a', '#d9b45a']), castleTown)
+  },
+  // 土佐リバーサイド：清流ぞいの屋外球場。ツタの外野フェンスと、山あいの森。
+  tosa: { ...LOOKS.aobane, wall: '#1d5a40', rim: '#1f7a5a', pole: '#f2d24b' },
+  // 薩摩マグマスタジアム：湾に面して急な段を積んだ球場。上段は溶岩の色、外野の向こうに噴煙を上げる火山。
+  satsuma: {
+    ...LOOKS.hagane,
+    wall: '#2a2426',
+    rim: '#3a3236',
+    pole: '#f26b21',
+    seat: (row: number) => (row < 14 ? (row % 2 ? '#4a3f42' : '#55494c') : row % 2 ? '#c4602a' : '#d4703a'),
+    screen: '#1c1719',
+    decorate: combine(lightTowers, volcano)
+  }
+} satisfies Record<string, Look>);
 
 const lookOf = (park: Park) => LOOKS[park.id] ?? LOOKS.skypark;
 
@@ -866,6 +896,8 @@ export function buildStadium(park: Park = DEFAULT_PARK): Stadium {
   if (look.roof) buildRoof(shell, look.roof, domeFloor);
   const animate = combine(look.decorate ?? (() => {}), look.roof ? () => {} : outside)(shell);
   let time = 0;
+  let standTime = 0;
+  life.update(0, standTime);
   return {
     park,
     group,
@@ -875,8 +907,12 @@ export function buildStadium(park: Park = DEFAULT_PARK): Stadium {
     scoreboard: { z: scoreboardZ, standTop, top: screenTop },
     update(dt: number) {
       time += dt;
+      // 通路を歩く観客と売り子も、歓声が上がっている間だけ進める。
+      if (dt > 0 && crowd.cheering) {
+        standTime += dt;
+        life.update(dt, standTime);
+      }
       crowd.update(dt);
-      life.update(dt, time);
       animate?.(dt, time);
     },
     dispose() {
@@ -892,11 +928,16 @@ export function buildStadium(park: Park = DEFAULT_PARK): Stadium {
   };
 }
 
-/** 座席：空席も含めて1席ずつ、座面と背もたれを描く。 */
+/** 座席：空席も含めて1席ずつ、座面と背もたれを描く。軽量表示では、観客の後ろに見える背もたれの前と上の面だけにする。 */
 function chairMesh(chairs: { x: number; y: number; z: number; yaw: number; color: string }[]): THREE.InstancedMesh {
   const shape = new Props();
-  shape.add(new THREE.BoxGeometry(0.42, 0.07, 0.36), '#ffffff', 0, 0.28, 0.14);
-  shape.add(new THREE.BoxGeometry(0.42, 0.42, 0.06), '#ffffff', 0, 0.48, -0.04);
+  if (detail.low) {
+    shape.add(new THREE.PlaneGeometry(0.42, 0.42), '#ffffff', 0, 0.48, -0.01);
+    shape.add(new THREE.PlaneGeometry(0.42, 0.36).rotateX(-Math.PI / 2), '#ffffff', 0, 0.315, 0.14);
+  } else {
+    shape.add(new THREE.BoxGeometry(0.42, 0.07, 0.36), '#ffffff', 0, 0.28, 0.14);
+    shape.add(new THREE.BoxGeometry(0.42, 0.42, 0.06), '#ffffff', 0, 0.48, -0.04);
+  }
   const out = new THREE.InstancedMesh(shape.mesh().geometry, new THREE.MeshLambertMaterial(), chairs.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -1900,70 +1941,6 @@ function ferrisWheel(s: Shell) {
   };
 }
 
-/** 万山：暗い客席に、ペンライトやスマホのような小さな明かり（ゆっくりまたたく）と、最上段の縁の常夜灯。 */
-function darkStands(s: Shell) {
-  const glow = canvasTexture(64, 64, (g) => {
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(255,255,255,1)');
-    r.addColorStop(0.25, 'rgba(255,255,255,0.8)');
-    r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r;
-    g.fillRect(0, 0, 64, 64);
-  });
-  const lightColors = ['#ffd27a', '#ffe9b0', '#b8962e', '#ffffff', '#9fd0ff'];
-  // 小さな明かり：客の何人かに1つ、頭の上あたりに。
-  const picked = s.seats.filter((_, i) => (i * 2654435761) % 1000 < 35);
-  const n = picked.length;
-  const pos = new Float32Array(n * 3);
-  const col = new Float32Array(n * 3);
-  const base = new Float32Array(n * 3);
-  const phase = new Float32Array(n);
-  const c = new THREE.Color();
-  picked.forEach((seat, i) => {
-    pos.set([seat.x, seat.y + 1.25, seat.z], i * 3);
-    c.set(lightColors[i % lightColors.length]);
-    base.set([c.r, c.g, c.b], i * 3);
-    phase[i] = Math.random() * Math.PI * 2;
-  });
-  col.set(base);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const points = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 2.2, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  points.frustumCulled = false;
-  s.group.add(points);
-
-  // 最上段の縁の常夜灯（バックスクリーンの上は空ける）。
-  const lamps = new Props();
-  s.rim.forEach(({ p, top, outfield }, i) => {
-    if (i % 2 || (outfield && Math.abs(p.x) < 14)) return;
-    lamps.add(new THREE.SphereGeometry(0.28, 8, 6), '#ffcf6b', p.x, top + 0.35, p.z);
-  });
-  s.group.add(lamps.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
-  const halos = new Float32Array(s.rim.length * 3);
-  let h = 0;
-  s.rim.forEach(({ p, top, outfield }, i) => {
-    if (i % 2 || (outfield && Math.abs(p.x) < 14)) return;
-    halos.set([p.x, top + 0.35, p.z], h * 3);
-    h++;
-  });
-  const haloGeo = new THREE.BufferGeometry();
-  haloGeo.setAttribute('position', new THREE.BufferAttribute(halos.slice(0, h * 3), 3));
-  const halo = new THREE.Points(haloGeo, new THREE.PointsMaterial({ map: glow, size: 3.2, color: '#ffb84a', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
-  halo.frustumCulled = false;
-  s.group.add(halo);
-
-  const attr = geo.getAttribute('color') as THREE.BufferAttribute;
-  return (_dt: number, time: number) => {
-    for (let i = 0; i < n; i++) {
-      const k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 1.6 + phase[i]));
-      col[i * 3] = base[i * 3] * k;
-      col[i * 3 + 1] = base[i * 3 + 1] * k;
-      col[i * 3 + 2] = base[i * 3 + 2] * k;
-    }
-    attr.needsUpdate = true;
-  };
-}
 
 /** 花桜ドーム：ドームの中をゆっくり舞う花びら。 */
 function sakura(s: Shell) {

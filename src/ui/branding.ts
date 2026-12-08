@@ -1,4 +1,4 @@
-// 架空の12球団の紋章とマスコット。SVGをコードで描き、画面サイズを問わず鮮明に表示する。
+// 架空の6球団の紋章とマスコット。SVGをコードで描き、画面サイズを問わず鮮明に表示する。
 import { inkOn, textColor, type TeamData } from '../core/teams.ts';
 import { clubLogoSvg } from './logoArt.ts';
 
@@ -9,78 +9,40 @@ interface Brand {
 }
 
 const BRANDS: Record<string, Brand> = {
-  maikai: {
-    name: 'グリーン・フォックス',
-    head: '<path d="M36 36 33 15 49 27 59 24 71 27 87 15 84 36Q92 56 74 65L60 72 46 65Q28 56 36 36Z" fill="#d6b183"/><path d="M39 27 35 18 48 32M81 27 85 18 72 32" fill="#f4dcc0"/><path d="M46 56q14 16 28 0l-14 12z" fill="#f7e7d1"/><circle cx="50" cy="45" r="3"/><circle cx="70" cy="45" r="3"/><path d="m57 55 3 3 3-3z"/>',
-    tail: '<path d="M80 84q34-10 25-32Q94 68 80 68" fill="#d6b183" stroke="#f5e8d3" stroke-width="3"/>'
+  akita: {
+    name: 'レッド・オーガ',
+    head: '<path d="M30 42q-7-15 4-23 2 10 8 12M90 42q7-15-4-23-2 10-8 12" fill="#e9d29a"/><path d="M41 26 36 9l13 13M79 26l5-17-13 13" fill="#f3e9c9"/><circle cx="60" cy="47" r="27" fill="#c8413a"/><path d="m44 38 10 4m22-4-10 4" stroke="#302b2a" stroke-width="4"/><circle cx="51" cy="48" r="3.5" fill="#fff"/><circle cx="69" cy="48" r="3.5" fill="#fff"/><circle cx="51" cy="48" r="1.6"/><circle cx="69" cy="48" r="1.6"/><path d="M47 60q13 7 26 0" fill="none" stroke-width="2.5"/><path d="m51 61 2 5 2-4m10 0 2 4 2-5" fill="#fff"/>'
   },
-  jogawa: {
-    name: 'レッド・ベア',
-    head: '<circle cx="38" cy="29" r="10" fill="#9b6546"/><circle cx="82" cy="29" r="10" fill="#9b6546"/><circle cx="60" cy="45" r="29" fill="#b77b54"/><ellipse cx="60" cy="57" rx="14" ry="10" fill="#e2b896"/><circle cx="50" cy="44" r="3"/><circle cx="70" cy="44" r="3"/><ellipse cx="60" cy="54" rx="5" ry="3"/><path d="M60 57v5m-6 0q6 5 12 0" fill="none" stroke="#30251f" stroke-width="2"/>'
+  shinshu: {
+    name: 'スノー・モンキー',
+    head: '<circle cx="60" cy="47" r="28" fill="#9a7a5c"/><circle cx="33" cy="49" r="7" fill="#e7a697"/><circle cx="87" cy="49" r="7" fill="#e7a697"/><path d="M42 47q0-14 18-14t18 14q0 18-18 20-18-2-18-20Z" fill="#ef9f92"/><circle cx="52" cy="46" r="3"/><circle cx="68" cy="46" r="3"/><path d="M57 54h6m-9 5q6 4 12 0" fill="none" stroke-width="2"/><path d="M37 27q23-15 46 0-6 7-23 6-17 1-23-6Z" fill="#fbfdff"/>'
   },
-  smarlins: {
-    name: 'ブルー・マーリン',
-    head: '<path d="M29 51q11-29 38-26l8-18 6 23q13 9 10 25L70 69 45 67z" fill="#63a9c6"/><path d="M76 51 106 57 77 59" fill="#b9e6ef"/><path d="M35 59q24 13 44 0l-15 10-25-2z" fill="#d7f3f5"/><circle cx="68" cy="43" r="3"/>'
+  suruga: {
+    name: 'ブルー・ツナ',
+    head: '<path d="M26 52q12-28 44-26 18 2 26 22-8 20-26 22-32 2-44-18Z" fill="#3a6fa8"/><path d="M30 58q20 12 62-4-8 14-24 16-24 2-38-12Z" fill="#dfe9f2"/><path d="m58 28 10-12 4 14" fill="#2c5683"/><circle cx="76" cy="44" r="4" fill="#fff"/><circle cx="77" cy="44" r="2"/><path d="M88 56q-4 3-8 2M60 42q-4 8 0 14" fill="none" stroke-width="2"/>'
   },
-  hanazakura: {
-    name: 'さくら・ラビット',
-    head: '<ellipse cx="45" cy="19" rx="8" ry="22" fill="#f2e4e5" transform="rotate(-15 45 19)"/><ellipse cx="76" cy="19" rx="8" ry="22" fill="#f2e4e5" transform="rotate(15 76 19)"/><ellipse cx="45" cy="18" rx="3" ry="14" fill="#dc9caf" transform="rotate(-15 45 18)"/><ellipse cx="76" cy="18" rx="3" ry="14" fill="#dc9caf" transform="rotate(15 76 18)"/><circle cx="60" cy="48" r="27" fill="#f2e4e5"/><circle cx="50" cy="45" r="3"/><circle cx="70" cy="45" r="3"/><path d="m56 55 4 3 4-3M60 58v4" fill="none" stroke="#844456" stroke-width="2"/>'
+  kyoto: {
+    name: 'からす・テング',
+    head: '<circle cx="60" cy="48" r="26" fill="#d0473c"/><path d="M42 62q18 22 36 0-4 18-18 20-14-2-18-20Z" fill="#f4f1ea"/><path d="M56 47q4-3 8 0l11 18q-6 6-15 4z" fill="#e0574b"/><circle cx="50" cy="45" r="3"/><circle cx="70" cy="45" r="3"/><path d="m42 37 13 4m23-4-13 4" stroke="#f4f1ea" stroke-width="5"/><path d="M52 19h16l-2 11H54Z" fill="#222"/>'
   },
-  kamiyama: {
-    name: 'マウンテン・イーグル',
-    head: '<path d="M35 31q25-24 50 0l5 26-31 15-28-19z" fill="#8b6b45"/><path d="M43 29q18-12 36 0l-3 16-17 10-17-9z" fill="#f1ead7"/><path d="m61 47 18 5-17 11-5-8z" fill="#e0aa32"/><path d="M47 43h9m12 0h9" stroke="#283345" stroke-width="4"/>'
+  tosa: {
+    name: 'しま・カツオ',
+    head: '<path d="M94 52q-12-28-44-26-18 2-26 22 8 20 26 22 32 2 44-18Z" fill="#45607a"/><path d="M90 58q-20 12-62-4 8 14 24 16 24 2 38-12Z" fill="#e8eef0"/><path d="M48 60h30m-26 5h24m-18 5h12" stroke="#45607a" stroke-width="2"/><circle cx="44" cy="44" r="4" fill="#fff"/><circle cx="43" cy="44" r="2"/><path d="M62 28 52 16l-4 14" fill="#33495e"/>'
   },
-  facrom: {
-    name: 'エックス・ロボ',
-    head: '<rect x="31" y="26" width="58" height="43" rx="10" fill="#bac9dc"/><path d="M60 26V15m-6 0h12" stroke="#9aaed0" stroke-width="5"/><rect x="39" y="38" width="42" height="18" rx="5" fill="#192a50"/><path d="M45 47h10m10 0h10" stroke="#62d7e2" stroke-width="5"/><path d="M52 61h16" stroke="#4d627f" stroke-width="3"/>'
-  },
-  kanbu: {
-    name: 'タイガー・カン',
-    head: '<path d="M37 30 33 17l16 8q11-5 22 0l16-8-4 13q10 13 3 28L60 72 34 58q-7-15 3-28z" fill="#e7ad45"/><path d="m41 32 8 9-12-3m42-6-8 9 12-3M60 27v13" stroke="#3b3027" stroke-width="5"/><ellipse cx="60" cy="58" rx="12" ry="9" fill="#f2e5c7"/><circle cx="50" cy="48" r="3"/><circle cx="70" cy="48" r="3"/><path d="m56 56 4 3 4-3z"/>'
-  },
-  manyama: {
-    name: 'ゴールド・グース',
-    head: '<path d="M52 72q-11-20-5-39 4-18 19-17 15 1 13 17-1 14-14 21l3 18z" fill="#ece9df"/><path d="m73 35 23 4-21 10" fill="#d5a242"/><path d="M57 25h23l-2 8h-8l-2-3-2 3h-7z" fill="#111" stroke="#111"/><path d="M58 27h8" stroke="#666" stroke-width="1.2"/><path d="M53 36l8 10m-5-9 2-1m1 4 2-1" fill="none" stroke="#9e2b2b" stroke-width="1.6"/><path d="M55 59q8 4 14 0" fill="none" stroke="#b9b4a8" stroke-width="2"/><path d="M46 79q14 12 28 0" fill="none" stroke="#e1c15a" stroke-width="3" stroke-dasharray="3.5 2"/>'
-  },
-  onetar: {
-    name: 'アクア・オッター',
-    head: '<circle cx="37" cy="32" r="9" fill="#8a7565"/><circle cx="83" cy="32" r="9" fill="#8a7565"/><ellipse cx="60" cy="49" rx="30" ry="24" fill="#9a816d"/><ellipse cx="60" cy="57" rx="18" ry="11" fill="#d8c4ae"/><circle cx="49" cy="46" r="3"/><circle cx="71" cy="46" r="3"/><path d="m56 54 4 3 4-3zM41 57l-13-3m13 7-13 3m51-7 13-3m-13 7 13 3" stroke="#3e4141" stroke-width="2" fill="none"/>'
-  },
-  sackstars: {
-    name: 'スター・サックス',
-    head: '<path d="m60 14 10 21 23 3-17 17 4 22-20-11-20 11 4-22-17-17 23-3z" fill="#e6c457"/><path d="M47 48h9m10 0h9" stroke="#403a32" stroke-width="4"/><path d="M51 58q9 8 18 0" fill="none" stroke="#403a32" stroke-width="2"/>'
-  },
-  merry: {
-    name: 'メリー・スクイレル',
-    head: '<path d="M37 32 31 17l18 8q11-5 22 0l18-8-6 15q8 17-4 32L60 71 41 64q-12-15-4-32z" fill="#a87343"/><path d="M42 40q18-9 36 0l-4 20-14 9-14-9z" fill="#e4b98a"/><circle cx="49" cy="44" r="3"/><circle cx="71" cy="44" r="3"/><path d="m56 54 4 3 4-3z"/>',
-    tail: '<path d="M79 84q31-27 17-42 15 6 10 25-4 21-27 26" fill="#a87343"/>'
-  },
-  kanenodunk: {
-    name: 'ゴールド・ラクーン',
-    head: '<path d="M35 31 27 18l19 5q14-8 28 0l19-5-8 13q6 19-8 34L60 72 43 65Q29 50 35 31z" fill="#b49c69"/><path d="M39 42q10-7 19 1l-8 11-13-3m46-9q-10-7-19 1l8 11 13-3" fill="#45423b"/><ellipse cx="60" cy="59" rx="13" ry="9" fill="#eee5cb"/><circle cx="50" cy="45" r="3" fill="#fff"/><circle cx="70" cy="45" r="3" fill="#fff"/><path d="m56 57 4 3 4-3z"/>'
+  satsuma: {
+    name: 'マグマ・ボルケ',
+    head: '<path d="M28 74 44 26h32l16 48Z" fill="#6a5a55"/><path d="M44 26h32l-4 9-8-4-8 6-6-4-4 5Z" fill="#f26b21"/><path d="m50 32-3 12m24-12 3 10" stroke="#f26b21" stroke-width="3"/><circle cx="52" cy="52" r="3.5" fill="#fff"/><circle cx="68" cy="52" r="3.5" fill="#fff"/><circle cx="52" cy="52" r="1.7"/><circle cx="68" cy="52" r="1.7"/><path d="M52 63q8 6 16 0" fill="none" stroke-width="2.5"/><g fill="#ddd6cf"><circle cx="54" cy="16" r="6"/><circle cx="64" cy="11" r="7"/><circle cx="74" cy="6" r="5"/></g>'
   }
 };
 
 export const mascotName = (id: string): string => BRANDS[id]?.name ?? 'チームマスコット';
 
-/** 12球団の紋章。万山の伝統的な代紋はそのまま使う。 */
+/** 6球団の紋章。 */
 export function teamLogoSvg(team: TeamData): string {
-  return team.id === 'manyama' ? manyamaLogoSvg(team) : clubLogoSvg(team);
+  return clubLogoSvg(team);
 }
 
-/** 万山グースの代紋：黒地に金の二重の輪、菱の中に「萬」。 */
-function manyamaLogoSvg(team: TeamData): string {
-  const gold = team.colors.secondary;
-  const id = 'logo-manyama';
-  // 輪の内側に、金の小さな玉を16個並べる。
-  const beads = Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 16) * Math.PI * 2;
-    return `<circle cx="${(60 + Math.cos(a) * 47).toFixed(1)}" cy="${(60 + Math.sin(a) * 47).toFixed(1)}" r="2.1"/>`;
-  }).join('');
-  return `<svg class="team-logo" viewBox="0 0 120 120" role="img" aria-label="${team.nameJa}のロゴ" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${id}-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc8a"/><stop offset=".45" stop-color="${gold}"/><stop offset="1" stop-color="#6b5214"/></linearGradient><radialGradient id="${id}-black" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#2c2c30"/><stop offset="1" stop-color="#050506"/></radialGradient></defs><circle cx="60" cy="60" r="58" fill="url(#${id}-black)" stroke="url(#${id}-gold)" stroke-width="4"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#${id}-gold)" stroke-width="1.5"/><g fill="url(#${id}-gold)">${beads}</g><circle cx="60" cy="60" r="41" fill="none" stroke="url(#${id}-gold)" stroke-width="1.5"/><path d="M60 24 96 60 60 96 24 60z" fill="#0b0b0d" stroke="url(#${id}-gold)" stroke-width="4" stroke-linejoin="miter"/><path d="M60 31 89 60 60 89 31 60z" fill="none" stroke="url(#${id}-gold)" stroke-width="1.2"/><text x="60" y="73" text-anchor="middle" font-family="'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif" font-size="36" font-weight="900" fill="url(#${id}-gold)">萬</text></svg>`;
-}
-
-/** 球団ごとに違う動物・ロボット・星のマスコット。 */
+/** 球団ごとに違う、その土地にちなんだマスコット。 */
 export function teamMascotSvg(team: TeamData): string {
   const brand = BRANDS[team.id];
   const base = textColor(team.colors);

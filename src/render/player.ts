@@ -199,6 +199,11 @@ export class PlayerFigure {
   private readonly body = new THREE.Group();
   private readonly upper = new THREE.Group();
   private readonly head = new THREE.Group();
+  /** 顔の細かい部品（耳・目・眉・鼻・口・ひげ・メガネ）。遠くでは見えないので、まとめて描かない（setFineDetail）。 */
+  private readonly face = new THREE.Group();
+  /** ズボン・ジャージーのライン、前立て、バックル。顔の部品と同じく遠くでは描かない。 */
+  private readonly fine: THREE.Object3D[] = [];
+  private fineShown = true;
   private readonly legL = new THREE.Group();
   private readonly legR = new THREE.Group();
   /** 膝から下（座るときに曲げる）。 */
@@ -233,6 +238,20 @@ export class PlayerFigure {
   /** 監督：チームカラーのジャンパーを着て、グラブを持たない。 */
   private readonly manager: boolean;
 
+  private fineMesh(geo: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
+    const part = mesh(geo, material, x, y, z);
+    this.fine.push(part);
+    return part;
+  }
+
+  /** 顔の部品やユニフォームのラインを描くか。カメラから遠い選手は描かず、描画の回数を減らす。 */
+  setFineDetail(on: boolean) {
+    if (this.fineShown === on) return;
+    this.fineShown = on;
+    this.face.visible = on;
+    for (const part of this.fine) part.visible = on;
+  }
+
   /** mark は胸の文字（球団の頭文字）。manager なら監督の姿にする。 */
   constructor(look: UniformLook, mark = '', o: { manager?: boolean } = {}) {
     this.manager = !!o.manager;
@@ -265,10 +284,10 @@ export class PlayerFigure {
     ] as const) {
       leg.position.set(x, 0.94, 0);
       leg.add(mesh(new THREE.CapsuleGeometry(0.105, 0.32, 5, 12), pants, 0, -0.25, 0));
-      leg.add(mesh(new THREE.BoxGeometry(0.012, 0.25, 0.012), accent, direction * 0.097, -0.33, 0.015));
+      leg.add(this.fineMesh(new THREE.BoxGeometry(0.012, 0.25, 0.012), accent, direction * 0.097, -0.33, 0.015));
       shin.position.set(0, -KNEE, 0);
       shin.add(mesh(new THREE.CapsuleGeometry(0.086, 0.28, 5, 12), pants, 0, -0.64 + KNEE, 0));
-      shin.add(mesh(new THREE.BoxGeometry(0.012, 0.32, 0.012), accent, direction * 0.097, -0.62 + KNEE, 0.015));
+      shin.add(this.fineMesh(new THREE.BoxGeometry(0.012, 0.32, 0.012), accent, direction * 0.097, -0.62 + KNEE, 0.015));
       shin.add(mesh(new THREE.CylinderGeometry(0.092, 0.085, 0.07, 12), accent, 0, -0.83 + KNEE, 0));
       shin.add(mesh(new THREE.BoxGeometry(0.17, 0.1, 0.29), shoe, 0, -0.9 + KNEE, 0.075));
       leg.add(shin);
@@ -282,11 +301,11 @@ export class PlayerFigure {
     torso.scale.z = 0.78;
     this.upper.add(torso);
     this.upper.add(mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.055, 16), mat('#272727'), 0, 0.035, 0));
-    this.upper.add(mesh(new THREE.BoxGeometry(0.075, 0.045, 0.012), accent, 0, 0.035, 0.18));
+    this.upper.add(this.fineMesh(new THREE.BoxGeometry(0.075, 0.045, 0.012), accent, 0, 0.035, 0.18));
     this.upper.add(mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.08, 14), accent, 0, 0.625, 0));
-    this.upper.add(mesh(new THREE.BoxGeometry(0.014, 0.48, 0.015), accent, 0, 0.32, 0.201));
+    this.upper.add(this.fineMesh(new THREE.BoxGeometry(0.014, 0.48, 0.015), accent, 0, 0.32, 0.201));
     if (look.pattern === 'piping') {
-      for (const x of [-0.105, 0.105]) this.upper.add(mesh(new THREE.BoxGeometry(0.011, 0.46, 0.013), accent, x, 0.33, 0.165));
+      for (const x of [-0.105, 0.105]) this.upper.add(this.fineMesh(new THREE.BoxGeometry(0.011, 0.46, 0.013), accent, x, 0.33, 0.165));
     }
     if (look.pattern === 'shoulder') {
       for (const x of [-0.2, 0.2]) {
@@ -316,39 +335,40 @@ export class PlayerFigure {
     const hairBack = hairPart(new THREE.SphereGeometry(0.15, 16, 12), 0, -0.005, -0.052);
     hairBack.scale.set(0.93, 0.91, 0.7);
     this.head.add(hairBack);
+    this.head.add(this.face);
     for (const x of [-0.135, 0.135]) {
       const ear = skinPart(new THREE.SphereGeometry(0.028, 8, 6), x, -0.01, 0);
       ear.scale.set(0.6, 1, 0.6);
-      this.head.add(ear);
+      this.face.add(ear);
       const sideburn = hairPart(new THREE.CapsuleGeometry(0.012, 0.035, 3, 6), x * 0.91, -0.035, 0.045);
       this.sideburns.push(sideburn);
-      this.head.add(sideburn);
+      this.face.add(sideburn);
     }
     const nose = skinPart(new THREE.SphereGeometry(0.025, 10, 8), 0, -0.018, 0.128);
     nose.scale.set(0.72, 0.8, 1.25);
-    this.head.add(nose);
+    this.face.add(nose);
     for (const x of [-0.048, 0.048]) {
       const eye = mesh(new THREE.SphereGeometry(0.01, 8, 6), mat('#252126'), x, 0.015, 0.118);
       eye.scale.y = 0.56;
-      this.head.add(eye);
+      this.face.add(eye);
       const eyebrow = hairPart(new THREE.BoxGeometry(0.036, 0.007, 0.008), x, 0.047, 0.122);
       this.eyebrows.push(eyebrow);
-      this.head.add(eyebrow);
+      this.face.add(eyebrow);
     }
     const mouth = mesh(new THREE.TorusGeometry(0.031, 0.004, 4, 12, Math.PI), mat('#673a34'), 0, -0.072, 0.127);
     mouth.rotation.z = Math.PI;
-    this.head.add(mouth);
+    this.face.add(mouth);
     this.mustache = hairPart(new THREE.CapsuleGeometry(0.01, 0.05, 3, 8), 0, -0.051, 0.127);
     this.mustache.rotation.z = Math.PI / 2;
-    this.head.add(this.mustache);
+    this.face.add(this.mustache);
     this.goatee = hairPart(new THREE.SphereGeometry(0.023, 8, 6), 0, -0.112, 0.091);
     this.goatee.scale.set(0.9, 0.44, 0.45);
-    this.head.add(this.goatee);
+    this.face.add(this.goatee);
     this.glasses = new THREE.Group();
     const frame = mat('#333b46');
     for (const x of [-0.05, 0.05]) this.glasses.add(mesh(new THREE.TorusGeometry(0.038, 0.005, 4, 12), frame, x, 0.015, 0.128));
     this.glasses.add(mesh(new THREE.BoxGeometry(0.027, 0.006, 0.007), frame, 0, 0.016, 0.131));
-    this.head.add(this.glasses);
+    this.face.add(this.glasses);
     const cap = mesh(new THREE.SphereGeometry(0.155, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(look.cap), 0, 0.025, 0);
     this.head.add(cap);
     this.capBrim = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.018, 18, 1, false, -Math.PI / 2, Math.PI), mat(look.cap), 0, 0.045, 0.12);

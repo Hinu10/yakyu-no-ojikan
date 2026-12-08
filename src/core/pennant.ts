@@ -1,3 +1,4 @@
+import { FIRST_SEASON } from '../game.ts';
 // ペナントレース。球団の勝敗と、選手の通算成績（打撃・投手）を積み上げ、順位表とタイトル争いを作る。
 // 保存は ui/season.ts。ここは計算だけ。
 
@@ -11,23 +12,23 @@ import type { MiniLeague } from './farm.ts';
 import type { Transfer } from './transfers.ts';
 import { recordUsage, type PitchingUsage } from './rest.ts';
 
-/** 1シーズンの試合数（各球団）。同じリーグの5球団と25試合ずつ（125試合）、交流戦で他リーグの6球団と3試合ずつ（18試合）。 */
-export const SEASON_GAMES = 143;
+/** 1シーズンの試合数（各球団）。1リーグ6球団で、ほかの5球団と6試合ずつ（3連戦を2回ずつ）。 */
+export const SEASON_GAMES = 30;
 /**
  * いま遊んでいるシーズンの年。前の年までの結果は core/history.ts（src/data/history.json）と、オフシーズンで進めた年の端末内の記録（ui/league.ts）。
  * オフシーズンで次の年へ進めたら、起動時に setSeasonYear で変える。
  */
-export let SEASON_YEAR = 2027;
+export let SEASON_YEAR = FIRST_SEASON;
 export function setSeasonYear(year: number) {
   SEASON_YEAR = year;
 }
-/** 交流戦の期間（何日目から何日間か。日は0から数える）。 */
-export const INTERLEAGUE = { from: 60, days: 18 };
+/** 交流戦の期間（何日目から何日間か。日は0から数える）。1リーグなので交流戦はない（2リーグに戻すときのために仕組みは残す）。 */
+export const INTERLEAGUE = { from: 0, days: 0 };
 /** その日（day 日目、0 から）が交流戦か。 */
 export const isInterleague = (day: number) => day >= INTERLEAGUE.from && day < INTERLEAGUE.from + INTERLEAGUE.days;
 
 /** オールスターは、この節のあと。前後を合わせて4日の中断が入る。 */
-export const ALL_STAR = { afterDay: 100, breakDays: 4 };
+export const ALL_STAR = { afterDay: 21, breakDays: 4 };
 
 /** リーグごとの球団（teams.json に出てくる順）。 */
 export function leagues(teams: TeamData[]): { name: string; teams: TeamData[] }[] {
@@ -67,7 +68,7 @@ export interface GameResult {
 }
 
 export interface Pennant {
-  /** 2: 143試合の確定日程。省略した旧保存は従来の組み合わせを継続する。 */
+  /** 2: 確定日程（いまは30試合）。省略した旧保存は従来の組み合わせを継続する。 */
   scheduleVersion?: 2;
   /** 投手の登板日を移動日込みの暦日に変換済み。 */
   calendarVersion?: 2;
@@ -86,7 +87,7 @@ export interface Pennant {
   registrations: Registrations;
   /** 公示（古い順）。 */
   notices: Notice[];
-  /** シーズンが終わったあとのファイナルとニーマシリーズ。無ければまだ始まっていない。 */
+  /** シーズンが終わったあとのファイナルとダイヤモンドシリーズ。無ければまだ始まっていない。 */
   postseason?: Postseason;
   /** 直近の節に投げた投手（連投・登板間隔の休みに使う。core/rest.ts）。以前の保存には無い。 */
   pitched?: PitchingUsage;
@@ -105,11 +106,11 @@ export interface Pennant {
   preseason?: MiniLeague;
   /** シーズン中の移籍。起動時に名簿へ当て直す。 */
   transfers?: Transfer[];
-  /** 「開幕」ボタンを押した。それまでの試合は練習試合でペナントに数えない。 */
+  /** 最初の公式戦を開始した。旧保存では「開幕」ボタンを押した状態。 */
   opened?: true;
 }
 
-/** 開幕したか。開幕ボタンを押す前の保存でも、すでに試合を進めていれば開幕済み。 */
+/** 開幕したか。旧保存でも、すでに公式戦を進めていれば開幕済み。 */
 export const seasonOpened = (p: Pennant): boolean => !!p.opened || p.day > 0;
 
 export const emptyPennant = (): Pennant => ({ scheduleVersion: 2, calendarVersion: 2, teams: {}, batting: {}, pitching: {}, meetings: {}, lastRound: [], condition: {}, day: 0, registrations: {}, notices: [] });
@@ -221,7 +222,7 @@ export const noticesOn = (p: Pennant, day: number) => p.notices.filter((n) => n.
 const wanted = (day: number, a: TeamData, b: TeamData) => (a.league === b.league) !== isInterleague(day);
 
 /** 1シーズンの、同じリーグの球団・他リーグの球団それぞれとの対戦数。 */
-export const MEETINGS = { league: 25, interleague: 3 };
+export const MEETINGS = { league: 6, interleague: 0 };
 
 /** 6球団の1回総当たり（5節）を作る。 */
 export function leagueRound(teams: TeamData[], round: number): [TeamData, TeamData][] {
@@ -230,11 +231,14 @@ export function leagueRound(teams: TeamData[], round: number): [TeamData, TeamDa
   return [[order[0], order[5]], [order[1], order[4]], [order[2], order[3]]];
 }
 
-/** 143試合の確定日程。リーグ内は各組25試合、交流戦は各組3試合。 */
+/**
+ * 確定日程。3連戦で総当たりを繰り返し、3連戦で割り切れない残りは1試合ずつ（いまは各組6試合＝3連戦を2回ずつ）。
+ * 6球団のリーグが1つでも2つでも組める（2リーグなら交流戦は各組3試合）。
+ */
 export function scheduledPairs(day: number, teams: TeamData[]): [TeamData, TeamData][] | null {
   const ls = leagues(teams);
-  if (teams.length !== 12 || ls.length !== 2 || ls.some((l) => l.teams.length !== 6) || day < 0 || day >= SEASON_GAMES) return null;
-  if (isInterleague(day)) {
+  if (!ls.length || ls.length > 2 || ls.some((l) => l.teams.length !== 6) || day < 0 || day >= SEASON_GAMES) return null;
+  if (ls.length === 2 && isInterleague(day)) {
     const card = Math.floor((day - INTERLEAGUE.from) / CARD_GAMES);
     return ls[0].teams.map((a, i) => {
       const b = ls[1].teams[(i + card) % 6];
@@ -242,7 +246,9 @@ export function scheduledPairs(day: number, teams: TeamData[]): [TeamData, TeamD
     });
   }
   const leagueDay = day < INTERLEAGUE.from ? day : day - INTERLEAGUE.days;
-  const card = leagueDay < 120 ? Math.floor(leagueDay / CARD_GAMES) : leagueDay;
+  // 3連戦で回せる日数（5節×3試合の倍数）。残りの日は1試合ずつで総当たりにする。
+  const carded = SEASON_GAMES - (SEASON_GAMES % (CARD_GAMES * 5));
+  const card = leagueDay < carded ? Math.floor(leagueDay / CARD_GAMES) : leagueDay;
   const round = card % 5;
   return ls.flatMap((league, li) => leagueRound(league.teams, round).map(([a, b], i) => ((card + i + li) % 2 ? [a, b] : [b, a]) as [TeamData, TeamData]));
 }
@@ -382,8 +388,8 @@ export const formatInnings = (outs: number) => `${Math.floor(outs / 3)}${outs % 
 
 type Entry<L> = { id: string; name: string; team: TeamData; line: L };
 
-/** 最高勝率の資格（13勝以上）。 */
-export const WIN_PCT_MIN_WINS = 13;
+/** 最高勝率の資格（3勝以上）。 */
+export const WIN_PCT_MIN_WINS = 3;
 
 /** タイトル争い（打撃6部門・投手6部門）。各部門の上位 top 人。 */
 export function titleRaces(p: Pennant, teams: TeamData[], top = 5): { batting: TitleRace[]; pitching: TitleRace[] } {

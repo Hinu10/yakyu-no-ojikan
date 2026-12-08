@@ -151,8 +151,6 @@ export interface GameState {
   holds?: string[];
 }
 
-/** 2026年以前のコスモ・リーグ主催試合はDHなし。2027年からは両リーグでDH。 */
-export const usesDesignatedHitter = (year: number, home: TeamData): boolean => year >= 2027 || home.league !== 'コスモ・リーグ';
 
 /** 投手の打席で使う打撃能力。守備と投球の情報は元の Pitcher を参照する。 */
 export const pitcherAsBatter = (p: Pitcher): Batter => ({

@@ -16,12 +16,11 @@ export interface MiniLeague {
 
 export const emptyMiniLeague = (): MiniLeague => ({ teams: {}, batting: {}, pitching: {}, players: {} });
 
-/** 2軍のリーグの名前（teams.json のリーグの順）。 */
-export const FARM_LEAGUES = ['イースタン', 'ウエスタン'];
+/** 2軍のリーグの名前（teams.json のリーグの順）。1リーグなので2軍も1つ。 */
+export const FARM_LEAGUES = ['列島ファーム'];
 /** オープン戦の日数（各球団の試合数）。 */
 export const PRESEASON_GAMES = 16;
 /** 2軍の育成の力（球団ごと）。2軍の試合のミート・パワーと投手の力に足す。能力値は変えないので、1軍の昇格や成績には響かない。 */
-export const FARM_STRENGTH: Record<string, number> = { kanbu: 16 };
 /** 2軍の打線の人数。足りなければ1軍の控えが出る。 */
 const FARM_LINEUP = 9;
 
@@ -30,7 +29,6 @@ interface Side {
   batters: Batter[];
   pitchers: Pitcher[];
   /** 2軍の育成の力。 */
-  boost?: number;
 }
 
 const pitcherSkill = (p: Pitcher) => (p.control + p.breaking + (p.velocity - 130) * 1.5) / 2;
@@ -38,7 +36,6 @@ const shuffled = <T,>(list: T[], random: () => number) => list.map((x) => [rando
 
 /** 片方の攻撃：打者ごとの成績と得点を決める。 */
 function offense(bat: Side, skill: number, random: () => number) {
-  const boost = bat.boost ?? 0;
   const lines = new Map<string, BattingLine>();
   let h = 0;
   let hr = 0;
@@ -50,9 +47,9 @@ function offense(bat: Side, skill: number, random: () => number) {
       line.pa += 1;
       const r = random();
       const walk = 0.08;
-      const hit = Math.max(0.1, 0.235 + (b.meet + boost - skill) * 0.0018);
-      const homer = Math.max(0.003, 0.018 + (b.power + boost - 55) * 0.0007);
-      const strikeout = Math.max(0.08, 0.19 + (skill - b.meet - boost) * 0.002);
+      const hit = Math.max(0.1, 0.235 + (b.meet - skill) * 0.0018);
+      const homer = Math.max(0.003, 0.018 + (b.power - 55) * 0.0007);
+      const strikeout = Math.max(0.08, 0.19 + (skill - b.meet) * 0.002);
       if (r < walk) {
         line.bb = (line.bb ?? 0) + 1;
         bb += 1;
@@ -95,8 +92,8 @@ const pitchingShare = (o: { h: number; bb: number; so: number }, runs: number, s
 function playQuickGame(m: MiniLeague, a: Side, b: Side, random: () => number) {
   const [sa, ra] = shuffled(a.pitchers, random).sort((x, y) => Number(roleOf(y) === 'starter') - Number(roleOf(x) === 'starter'));
   const [sb, rb] = shuffled(b.pitchers, random).sort((x, y) => Number(roleOf(y) === 'starter') - Number(roleOf(x) === 'starter'));
-  const oa = offense(a, pitcherSkill(sb) + (b.boost ?? 0), random);
-  const ob = offense(b, pitcherSkill(sa) + (a.boost ?? 0), random);
+  const oa = offense(a, pitcherSkill(sb), random);
+  const ob = offense(b, pitcherSkill(sa), random);
   const line = (t: string) => (m.teams[t] ??= emptyRecord());
   const [la, lb] = [line(a.team.id), line(b.team.id)];
   if (oa.runs > ob.runs) (la.w++, lb.l++);
@@ -143,7 +140,7 @@ function farmSide(t: TeamData, regs: Registrations, day: number, random: () => n
   const order = shuffled(batters, random).sort((a, b) => b.meet + b.power - (a.meet + a.power)).slice(0, FARM_LINEUP);
   const squad = [...order, ...shuffled(bench, random)].slice(0, FARM_LINEUP);
   if (squad.length < FARM_LINEUP || !arms.length) return null;
-  return { team: t, batters: squad, pitchers: arms, boost: FARM_STRENGTH[t.id] ?? 0 };
+  return { team: t, batters: squad, pitchers: arms };
 }
 
 /** 2軍の1節：リーグごとに3試合。 */

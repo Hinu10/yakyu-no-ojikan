@@ -1,23 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import raw from '../data/teams.json' with { type: 'json' };
-import historyData from '../data/history.json' with { type: 'json' };
-import type { Season } from './history.ts';
 import { DRAFT, RELEASE_SIGNINGS, ROSTER_BASELINE, runOffseason } from './offseason.ts';
-import { emptyPennant, type Pennant } from './pennant.ts';
+import { emptyPennant, emptyRecord } from './pennant.ts';
 import { Rng } from './rng.ts';
-import { teamsOf } from './seasons.ts';
 import { allBatters, allPitchers, isForeign, parseTeams, withinForeignLimit } from './teams.ts';
 
-const teams = teamsOf(2026, parseTeams(raw));
-const s2026 = (historyData.seasons as unknown as Season[]).find((s) => s.year === 2026)!;
-/** 2026年のシーズンを終えたペナント（順位と選手の成績）。 */
-const pennant: Pennant = {
-  ...emptyPennant(),
-  teams: Object.fromEntries(s2026.leagues.flatMap((l) => l.rows).map((r) => [r.team, { w: r.w, l: r.l, t: r.t, rs: r.rs, ra: r.ra, innings: 143 * 9 }])),
-  batting: s2026.stats!.batting,
-  pitching: s2026.stats!.pitching
-};
+const teams = parseTeams(raw);
+const pennant = { ...emptyPennant(), teams: Object.fromEntries(teams.map((t, i) => [t.id, { ...emptyRecord(), w: 65 + i, l: 78 - i }])) };
 const run = (seed: number) => {
   const rng = new Rng(seed);
   return runOffseason(teams, pennant, 2027, () => rng.next());
@@ -34,9 +24,9 @@ test('オフシーズン：翌年の名簿も球団データの決まり（背�
       assert.ok(withinForeignLimit(t.batters, t.pitchers));
     }
     const ids = next.flatMap((t) => [...allBatters(t), ...allPitchers(t)].map((p) => p.id));
-    assert.equal(new Set(ids).size, ids.length, '選手 id は12球団で重ならない');
+    assert.equal(new Set(ids).size, ids.length, '選手 id は6球団で重ならない');
     const names = next.flatMap((t) => [...allBatters(t), ...allPitchers(t)].map((p) => p.name));
-    assert.equal(new Set(names).size, names.length, '名前は12球団で重ならない');
+    assert.equal(new Set(names).size, names.length, '名前は6球団で重ならない');
   }
 });
 
@@ -66,7 +56,6 @@ test('オフシーズン：各球団がドラフトで指名し、外国人選�
   const signings = moves.filter((x) => x.kind === 'release-signing');
   assert.equal(signings.filter((m) => m.note.startsWith('支配下契約')).length, RELEASE_SIGNINGS.registered);
   assert.equal(signings.filter((m) => m.note.startsWith('育成契約')).length, RELEASE_SIGNINGS.development);
-  assert.ok(signings.every((m) => m.team !== 'kanbu'), '寛ブは他球団の戦力外選手を通常獲得しない');
   for (const m of signings) {
     assert.ok(m.from && m.from !== m.team);
     const destination = next.find((t) => t.id === m.team)!;
@@ -81,7 +70,7 @@ test('オフシーズン：各球団がドラフトで指名し、外国人選�
   for (const m of moves.filter((x) => x.kind === 'retire' || x.kind === 'foreign-out' || (x.kind === 'release' && !signings.some((s) => s.name === x.name)))) assert.ok(!everyone.has(m.name), m.name);
 });
 
-test('戦力外からの獲得を続けても、12球団の名簿が膨らみ続けない', () => {
+test('戦力外からの獲得を続けても、6球団の名簿が膨らみ続けない', () => {
   const rng = new Rng(7);
   let current = teams;
   const sizes: number[] = [];

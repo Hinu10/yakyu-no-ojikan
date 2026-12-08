@@ -18,12 +18,12 @@ export interface SeasonAwards {
   sawamura: AwardWinner | null;
 }
 
-/** 沢村賞の選考基準（完投 10、勝利 15、勝率 6割、投球回 200、奪三振 150、防御率 2.50、登板 25）。 */
-const SAWAMURA = { g: 25, cg: 10, w: 15, pct: 0.6, outs: 600, so: 150, era: 2.5 };
+/** 沢村賞の選考基準。30試合のシーズンに合わせて、NPB の基準（完投 10、勝利 15、投球回 200、奪三振 150、登板 25）をおよそ5分の1にしてある。 */
+const SAWAMURA = { g: 5, cg: 2, w: 3, pct: 0.6, outs: 120, so: 30, era: 2.5 };
 /** 沢村賞に要る、基準を満たした項目の数。 */
 const SAWAMURA_MIN = 4;
 /** 新人王の最低の出番。 */
-const ROOKIE_MIN = { pa: 150, outs: 150 };
+const ROOKIE_MIN = { pa: 30, outs: 30 };
 
 const POSITION_NAME: Record<LineupPosition, string> = { P: '投手', C: '捕手', '1B': '一塁手', '2B': '二塁手', '3B': '三塁手', SS: '遊撃手', LF: '左翼手', CF: '中堅手', RF: '右翼手', DH: '指名打者' };
 const OUTFIELD: LineupPosition[] = ['LF', 'CF', 'RF'];

@@ -2,10 +2,10 @@
 // 新しい試合を始めるか、試合が終わったら消す。
 import type { MatchSnapshot } from '../core/match.ts';
 
-const KEY = 'baseball-simulation.match';
+const KEY = 'yakyu-no-ojikan.match';
 
 export interface SavedMatch {
-  /** 試合の年度（いまのシーズンならペナント・ニーマシリーズの試合）。 */
+  /** 試合の年度（いまのシーズンならペナント・ダイヤモンドシリーズの試合）。 */
   year: number;
   snapshot: MatchSnapshot;
 }

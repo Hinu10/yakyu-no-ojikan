@@ -37,12 +37,13 @@ test('ひどい不調のスタメンは同じ守備位置の控えと入れ替�
   assert.deepEqual([...s.teams[1].positions].sort(), lineupOf(team).map((b) => b.position).sort());
 });
 
-test('有馬は絶不調でも2軍に落とさず、打順で調整する', () => {
-  const kanbu = parseTeams(raw).find((t) => t.id === 'kanbu')!;
-  const out = managedTeam(withConditions(kanbu, { 'hnz-04': -1 })).team;
-  assert.ok(out.batters.some((b) => b.id === 'hnz-04'));
-  assert.ok(out.lineup.includes('hnz-04'));
-  assert.ok(!out.farm!.batters.some((b) => b.id === 'hnz-04'));
+test('主力打者は絶不調でも2軍に落とさず、打順で調整する', () => {
+  const star = { ...team.batters[0], meet: 99, power: 99 };
+  const roster = { ...team, batters: [star, ...team.batters.slice(1)] };
+  const out = managedTeam(withConditions(roster, { [star.id]: -1 })).team;
+  assert.ok(out.batters.some((b) => b.id === star.id));
+  assert.ok(out.lineup.includes(star.id));
+  assert.ok(!out.farm!.batters.some((b) => b.id === star.id));
 });
 
 test('代わりのいないひどい不調の中軸は6番に下げ、不調の先発はローテーションの次の投手に代える', () => {

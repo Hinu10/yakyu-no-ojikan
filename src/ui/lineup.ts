@@ -151,7 +151,7 @@ export class LineupPanel {
             ? `${esc(t.batters.find((b) => b.id === p)!.name)}（控え）を誰と代えますか`
             : `${esc(t.batters.find((b) => b.id === e.slots[p].id)!.name)}（${p + 1}番）をどうしますか`;
     const msg = this.message ? `<p class="sub-message">${esc(this.message)}</p>` : '';
-    this.el.innerHTML = `<div class="panel help-card sub-card"><h2>スタメン・選手変更</h2><div class="sub-head">${esc(t.nameJa)}　この年度の次の試合から使います（先発投手はこの試合だけ）</div><h3>${title}</h3>${msg}<div class="sub-list">${list}</div>
+    this.el.innerHTML = `<div class="panel help-card sub-card"><h2>スタメン・選手変更</h2><div class="sub-head">${esc(t.nameJa)}　このシーズンの次の試合から使います（先発投手はこの試合だけ）</div><h3>${title}</h3>${msg}<div class="sub-list">${list}</div>
       <p class="note">W/S で選ぶ　J で決定　K でもどる　L で元の打順にもどす</p><div class="pennant-buttons"><button class="reset">元の打順にもどす（L）</button><button class="close">${this.picked === null ? 'とじる（Esc）' : 'もどる（K）'}</button></div></div>`;
     this.el.querySelectorAll<HTMLButtonElement>('.sub-row').forEach((b) =>
       b.addEventListener('click', () => {

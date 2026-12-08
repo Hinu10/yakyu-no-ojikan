@@ -44,8 +44,8 @@ export interface Notice {
 
 /** 支配下選手の上限。 */
 export const REGISTERED_LIMIT = 70;
-/** 支配下登録とトレードの期限（7月31日）にあたる節。 */
-export const DEADLINE_GAME_DAY = 103;
+/** 支配下登録とトレードの期限にあたる節（シーズンの7割ほど）。 */
+export const DEADLINE_GAME_DAY = 22;
 /** 支配下の人数（1軍＋2軍）。 */
 export const registeredCount = (t: TeamData) => t.batters.length + t.pitchers.length + (t.farm?.batters.length ?? 0) + (t.farm?.pitchers.length ?? 0);
 
@@ -53,8 +53,8 @@ export const registeredCount = (t: TeamData) => t.batters.length + t.pitchers.le
 export const REREGISTER_DAYS = 10;
 /** 1節に、その球団が入れ替えを考える確率。 */
 export const SWAP_CHANCE = 0.07;
-/** 1節に、育成選手を支配下登録する確率（143試合でおよそ1人）。 */
-export const SIGN_CHANCE = 0.008;
+/** 1節に、育成選手を支配下登録する確率（期限までの22節でおよそ1人）。 */
+export const SIGN_CHANCE = 0.04;
 /** 1節に、力の上の2軍の選手を1軍に戻すかを考える確率と、そうするのに要る力の差（strength の値）。 */
 export const COMEBACK_CHANCE = 0.25;
 export const COMEBACK_MARGIN = 15;
@@ -65,7 +65,7 @@ const READY = -0.1;
 /** 故障しやすさの標準（省略したとき）と、その選手が1日に故障する確率。故障しやすさ 95 ならおよそ 18 倍。 */
 export const FRAGILITY = { normal: 30, perDay: 0.0015 };
 /** 故障で出られない日数（この範囲で決まる）。再登録できるまでの日数より長い。 */
-export const INJURY_DAYS = { min: REREGISTER_DAYS, max: 40 };
+export const INJURY_DAYS = { min: REREGISTER_DAYS, max: 20 };
 export const injuryChance = (p: { fragility?: number }) => FRAGILITY.perDay * ((p.fragility ?? FRAGILITY.normal) / FRAGILITY.normal) ** 2.5;
 /** 保存しておく公示の数。 */
 const KEEP_NOTICES = 300;

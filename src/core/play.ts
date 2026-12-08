@@ -216,6 +216,8 @@ export interface PlayInput {
   shift?: number;
   /** 盗塁（攻撃側が投球前・投球動作中に押す）。 */
   steal?: boolean;
+  /** 守備で塁を直接選んだときの送球先。 */
+  throwBase?: 1 | 2 | 3 | 4;
 }
 export const NO_INPUT: PlayInput = { move: { x: 0, y: 0 }, primary: false, secondary: false, switch: false };
 
@@ -679,7 +681,8 @@ export class PlaySim {
       }
       if (!auto) return;
       // 次の塁が間に合わなさそうなら、戻る塁のほうが余裕をもって着けるときに早めに引き返す（挟まれたら近いほうへ）。
-      const ahead = safety(r.target);
+      // ハーフウェイ（塁間の途中）を目指しているときは、その先の塁で間に合うかを見る。
+      const ahead = safety(Math.ceil(r.target - 1e-9));
       if (ahead < 0.05 && safety(back) > ahead + 0.2) r.target = back;
     }
   }
@@ -1279,7 +1282,7 @@ export class PlaySim {
     const i = this.controlled;
     const f = this.fielders[i];
     const moving = Math.hypot(input.move.x, input.move.y) > 0.1;
-    this.humanIdle = moving || input.primary || input.secondary ? 0 : this.humanIdle + dt;
+    this.humanIdle = moving || input.primary || input.secondary || input.throwBase ? 0 : this.humanIdle + dt;
     if (input.switch && this.ballMode !== 'held') {
       // いちばんボールに近い選手へ。すでにその選手なら2番目に近い選手へ。
       const order = this.fielders
@@ -1293,13 +1296,15 @@ export class PlaySim {
     const assist = this.humanIdle > 3;
     if (f.hasBall) {
       f.holdTimer -= dt;
-      if ((input.primary || assist) && f.holdTimer <= 0) {
-        let base: number | null = null;
+      if ((input.primary || input.throwBase || assist) && f.holdTimer <= 0) {
+        let base: number | null = input.throwBase ?? null;
         const m = input.move;
-        if (m.y > 0.5) base = 2;
-        else if (m.x > 0.5) base = 1;
-        else if (m.x < -0.5) base = 3;
-        else if (m.y < -0.5) base = 4;
+        if (base === null) {
+          if (m.y > 0.5) base = 2;
+          else if (m.x > 0.5) base = 1;
+          else if (m.x < -0.5) base = 3;
+          else if (m.y < -0.5) base = 4;
+        }
         if (base === null) {
           const plan = this.chooseThrow(f);
           base = plan.kind === 'hold' ? null : plan.base;

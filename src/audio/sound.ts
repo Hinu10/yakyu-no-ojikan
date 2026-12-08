@@ -4,7 +4,7 @@ import { Ouen } from './ouen.ts';
 export type SoundKind = 'pitch' | 'bat' | 'bunt' | 'glove' | 'bounce' | 'throw' | 'fence' | 'miss' | 'call' | 'out' | 'safe' | 'score' | 'homerun' | 'balloon';
 
 export class Sound {
-  enabled = true;
+  private readonly effectsEnabled: boolean;
   private context: AudioContext | null = null;
   private noise: AudioBuffer | null = null;
   private lastPlayed = new Map<SoundKind, number>();
@@ -18,14 +18,21 @@ export class Sound {
   private murmur: GainNode | null = null;
   private ouen: Ouen | null = null;
 
+  constructor({ effects = true } = {}) {
+    this.effectsEnabled = effects;
+  }
+
   unlock() {
-    if (!this.enabled) return;
     try {
       this.context ??= new AudioContext();
-      if (this.context.state === 'suspended') void this.context.resume();
+      if (this.context.state !== 'running') void this.context.resume().catch(() => {});
     } catch {
       // 音声機能が使えなくても試合は続ける。
     }
+  }
+
+  suspend() {
+    if (this.context) void this.context.suspend().catch(() => {});
   }
 
   private noiseBuffer(ctx: AudioContext): AudioBuffer {
@@ -61,18 +68,17 @@ export class Sound {
   /** 試合中だけ歓声を通す。毎フレーム呼んでよい（変わったときだけフェードする）。 */
   setCrowd(active: boolean) {
     const ctx = this.context;
-    const on = active && this.enabled;
-    if (!ctx || ctx.state !== 'running' || on === this.crowdOn) return;
-    this.crowdOn = on;
+    if (!ctx || ctx.state !== 'running' || active === this.crowdOn) return;
+    this.crowdOn = active;
     const gain = this.crowdBus(ctx).gain;
     gain.cancelScheduledValues(ctx.currentTime);
-    gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.05 : 0.15);
+    gain.setTargetAtTime(active ? 1 : 0, ctx.currentTime, active ? 0.05 : 0.15);
   }
 
   /** ざわめきの大きさ（level は試合の盛り上がり 0〜1）。毎フレーム呼んでよい。 */
   setMurmur(level: number) {
     const ctx = this.context;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!this.crowdOn || !ctx || ctx.state !== 'running') return;
     if (!this.murmur) {
       const source = ctx.createBufferSource();
       const filter = ctx.createBiquadFilter();
@@ -92,9 +98,9 @@ export class Sound {
   /** 応援席の鳴り物。teamId（攻撃中の球団）が null なら止める。chance ならチャンステーマ。毎フレーム呼んでよい。 */
   setOuen(teamId: string | null, chance: boolean) {
     const ctx = this.context;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || (!teamId && !this.ouen)) return;
     this.ouen ??= new Ouen(ctx, ctx.destination);
-    this.ouen.set(this.enabled ? teamId : null, chance);
+    this.ouen.set(teamId, chance);
     this.ouen.update();
   }
 
@@ -106,7 +112,7 @@ export class Sound {
   /** 安打・得点・本塁打の歓声。strength は 0.5（安打）〜 1.2（本塁打）くらい。hold 秒のあいだ声を保つ。 */
   cheer(strength: number, hold = 0) {
     const ctx = this.context;
-    if (!this.enabled || !this.crowdOn || !ctx || ctx.state !== 'running') return;
+    if (!this.crowdOn || !ctx || ctx.state !== 'running') return;
     const at = ctx.currentTime;
     const power = Math.max(0.2, Math.min(1.3, strength));
     // 続けて鳴らしても重ならないようにする。ただし、より大きな歓声には重ねて盛り上げる。
@@ -138,7 +144,7 @@ export class Sound {
   /** 死球のときのブーイング。たくさんの低い「ブーー」を少しずつずらして重ね、ざわめきも混ぜる。 */
   boo(strength = 1) {
     const ctx = this.context;
-    if (!this.enabled || !this.crowdOn || !ctx || ctx.state !== 'running') return;
+    if (!this.crowdOn || !ctx || ctx.state !== 'running') return;
     const at = ctx.currentTime;
     const power = Math.max(0.3, Math.min(1.3, strength));
     const length = 2.6 + 1.2 * power;
@@ -219,7 +225,7 @@ export class Sound {
 
   play(kind: SoundKind, strength = 1) {
     const ctx = this.context;
-    if (!this.enabled || !ctx || ctx.state !== 'running') return;
+    if (!this.effectsEnabled || !ctx || ctx.state !== 'running') return;
     const at = ctx.currentTime;
     // 早送り中に同種の音が重なり過ぎないようにする。
     if (at - (this.lastPlayed.get(kind) ?? -1) < 0.08) return;

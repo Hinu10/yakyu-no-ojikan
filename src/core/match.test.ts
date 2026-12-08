@@ -4,7 +4,7 @@ import raw from '../data/teams.json' with { type: 'json' };
 import { battingTeam, emptyPitchingLine, fieldingTeam, score } from './gameState.ts';
 import { Match } from './match.ts';
 import { NO_INPUT, type PlayInput } from './play.ts';
-import { pitchLimit } from './pitching.ts';
+import { PITCH_AIM_RANGE, PITCHER_SHIFT_RANGE, pitchLimit } from './pitching.ts';
 import { parseTeams } from './teams.ts';
 
 const [away, home] = parseTeams(raw);
@@ -29,6 +29,19 @@ const snapshot = (m: Match) => {
 const until = (m: Match, cond: () => boolean, input: PlayInput = NO_INPUT, max = 200000) => {
   for (let i = 0; i < max && !cond(); i++) m.tick(1 / 60, input);
 };
+
+test('手動投球のコースと立ち位置は投球前に調整でき、範囲内に収まる', () => {
+  const match = new Match({ away, home, humanTeam: 1, seed: 5 });
+  match.setPitchPlacement({ x: 10, y: -2 }, -10);
+  assert.deepEqual(match.aim, { x: PITCH_AIM_RANGE.x, y: PITCH_AIM_RANGE.yMin });
+  assert.equal(match.pitcherShift, -PITCHER_SHIFT_RANGE);
+
+  match.tick(1 / 60, press({ primary: true }));
+  assert.equal(match.phase, 'windup');
+  match.setPitchPlacement({ x: 0, y: 1 }, 0);
+  assert.deepEqual(match.aim, { x: PITCH_AIM_RANGE.x, y: PITCH_AIM_RANGE.yMin });
+  assert.equal(match.pitcherShift, -PITCHER_SHIFT_RANGE);
+});
 
 test('モード切替後も試合状態は変わらず、切替は次の投球前に反映される', () => {
   const m = new Match({ away, home, mode: 'auto', seed: 5 });
@@ -411,7 +424,7 @@ test('継投：CPU の先発は長めに投げ、失点だけでは序盤に降�
   let atBreak = 0;
   let short = 0;
   for (let i = 0; i < 30; i++) {
-    const m = new Match({ away: teams[i % 12], home: teams[(i + 5) % 12], innings: 9, mode: 'auto', seed: 500 + i });
+    const m = new Match({ away: teams[i % teams.length], home: teams[(i + 1 + (i % 5)) % teams.length], innings: 9, mode: 'auto', seed: 500 + i });
     const swap = (m as any).applySubstitution.bind(m);
     (m as any).applySubstitution = (team: 0 | 1, sub: { kind: string }, reason?: string) => {
       const t = m.state.teams[team];
